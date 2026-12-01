@@ -73,7 +73,7 @@ def situations(db, service=None) -> list[Situation]:
         if not demand:
             raise ValueError("there are no sales to plan from")
         result.append(Situation(item, demand, leads[item.supplier], days[item.supplier],
-                                service or CLASS_SERVICE[classes[item.sku]]))
+                                CLASS_SERVICE[classes[item.sku]] if service is None else service))
     return result
 
 

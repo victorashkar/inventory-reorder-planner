@@ -59,12 +59,11 @@ class PlannerTests(unittest.TestCase):
                 self.assertEqual(quantity % 12, 0)
                 self.assertGreaterEqual(quantity, 24)
 
-    def test_item_that_never_sells_gets_a_harmless_rule(self):
+    def test_item_that_never_sells_is_never_ordered(self):
         for name, policy in POLICIES.items():
             rule = policy(situation([0] * 400)).rule
             with self.subTest(name):
-                self.assertEqual(getattr(rule, "reorder_point", 0), 0)
-                self.assertEqual(getattr(rule, "target", 0), 0)
+                self.assertEqual(rule.order(0), 0)
 
     def test_new_item_with_three_weeks_of_sales(self):
         for name, policy in POLICIES.items():

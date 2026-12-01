@@ -98,11 +98,21 @@ def weekly_review(now: Situation) -> Plan:
     return Plan(method, daily, safety, OrderUpTo(expected + safety, 7))
 
 
+def _skip_unsold(policy):
+    """An item with no demand gets a rule that never orders. Without this, an
+    empty shelf is "at or below" a reorder point of 0 and triggers an order."""
+    def wrapped(now: Situation) -> Plan:
+        if not any(now.demand):
+            return Plan("none", 0.0, 0.0, FixedQuantity(-1.0, 1))
+        return policy(now)
+    return wrapped
+
+
 POLICIES = {
-    "days_of_cover": days_of_cover,
-    "demand_spread": demand_spread,
-    "forecast_error": forecast_error,
-    "fill_rate": fill_rate,
-    "resampled": resampled,
-    "weekly_review": weekly_review,
+    "days_of_cover": _skip_unsold(days_of_cover),
+    "demand_spread": _skip_unsold(demand_spread),
+    "forecast_error": _skip_unsold(forecast_error),
+    "fill_rate": _skip_unsold(fill_rate),
+    "resampled": _skip_unsold(resampled),
+    "weekly_review": _skip_unsold(weekly_review),
 }

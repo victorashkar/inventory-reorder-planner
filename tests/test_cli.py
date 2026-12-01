@@ -47,9 +47,11 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(out.count("SKU"), 5)
 
     def test_plan_rejects_impossible_service(self):
-        code, _, err = call("plan", "--db", self.db, "--service", 1.5)
-        self.assertEqual(code, 1)
-        self.assertIn("between 0 and 1", err)
+        for service in (1.5, 0):
+            code, _, err = call("plan", "--db", self.db, "--service", service)
+            with self.subTest(service):
+                self.assertEqual(code, 1)
+                self.assertIn("between 0 and 1", err)
 
     def test_simulate_compares_all_policies(self):
         code, out, _ = call("simulate", "--db", self.db, "--days", 120, "--repeats", 1)
