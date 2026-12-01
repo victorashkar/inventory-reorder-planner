@@ -62,5 +62,19 @@ class LoadTests(Base):
             self.load("deliveries", "supplier,ordered,received\nS,2024-02-02,2024-02-01\n")
 
 
+class DailySalesTests(Base):
+    def test_missing_days_become_zero_and_calendars_line_up(self):
+        self.load("items", ITEMS + "A,S,1,2,5,1,1\nB,S,1,2,5,1,1\n")
+        self.load("sales", "date,sku,units,in_stock\n"
+                           "2024-02-28,A,5,1\n2024-03-01,A,0,0\n2024-03-02,B,7,1\n")
+        # 2024 is a leap year, so 29 February must appear.
+        self.assertEqual(dbm.daily_sales(self.db, "A"),
+                         ([5, 0, 0, 0], [True, True, False, True]))
+        self.assertEqual(dbm.daily_sales(self.db, "B")[0], [0, 0, 0, 7])
+
+    def test_no_sales_at_all(self):
+        self.assertEqual(dbm.daily_sales(self.db, "A"), ([], []))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -88,3 +88,29 @@ def get_items(db: sqlite3.Connection) -> list[Item]:
     rows = db.execute("SELECT sku, supplier, unit_cost, unit_price, order_cost, "
                       "pack_size, min_order FROM items ORDER BY sku")
     return [Item(*row) for row in rows]
+
+
+# The recursive part lists every calendar day, so a day with no sales row
+# becomes an explicit zero instead of silently disappearing.
+DAILY_SQL = """
+WITH RECURSIVE
+bounds AS (SELECT MIN(date) AS first, MAX(date) AS last FROM sales),
+calendar(day) AS (
+    SELECT first FROM bounds WHERE first IS NOT NULL
+    UNION ALL
+    SELECT date(day, '+1 day') FROM calendar, bounds WHERE day < last
+)
+SELECT calendar.day, COALESCE(sales.units, 0), COALESCE(sales.in_stock, 1)
+FROM calendar
+LEFT JOIN sales ON sales.date = calendar.day AND sales.sku = ?
+ORDER BY calendar.day
+"""
+
+
+def daily_sales(db: sqlite3.Connection, sku: str) -> tuple[list[int], list[bool]]:
+    """Units sold per calendar day, and whether the item was in stock that day.
+
+    Every SKU uses the same first and last day (those of the whole file).
+    """
+    rows = db.execute(DAILY_SQL, (sku,)).fetchall()
+    return [row[1] for row in rows], [bool(row[2]) for row in rows]
