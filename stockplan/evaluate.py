@@ -9,13 +9,14 @@ from .simulate import Result, simulate
 
 
 def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
-           replan_days: int = 28, warmup: int = 60) -> Result:
+           replan_days: int = 28, warmup: int = 60, trace=None) -> Result:
     """Run one policy over `future`, re-planning as new demand becomes known.
 
     The plan is remade every `replan_days` days using only demand up to the day
     before. Delivery times are drawn from the supplier's past deliveries, once
     per seed, and the results of all seeds are added up. Plans do not depend on
     the deliveries drawn, so they are made once and shared by all seeds.
+    `trace` receives the days of every seed, one after the other.
     Every policy starts with the same stock: lead time plus two weeks of demand.
     """
     rules = []
@@ -29,7 +30,8 @@ def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
         rng = random.Random(f"{seed}-{now.item.sku}")  # same for every policy
         results.append(simulate(
             now.item, future, lambda day: rules[day // replan_days],
-            lambda: rng.choice(now.lead_days), start, now.holding_rate, warmup=warmup))
+            lambda: rng.choice(now.lead_days), start, now.holding_rate,
+            warmup=warmup, trace=trace))
     return combine(results)
 
 

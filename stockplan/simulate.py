@@ -11,8 +11,20 @@ of sales. With R days between reviews that makes a protection period of L + R.
 """
 
 from dataclasses import dataclass
+from typing import Optional
 
 from .models import Item
+
+
+@dataclass(frozen=True)
+class Day:
+    """What one simulated day looked like, for charts and checking by hand."""
+
+    wanted: float
+    short: float
+    received: float
+    ordered: float
+    on_hand: float          # at the end of the day
 
 
 @dataclass(frozen=True)
@@ -47,12 +59,14 @@ class Result:
 
 
 def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_stock: float,
-             holding_rate: float = 0.25, backorders: bool = False, warmup: int = 0) -> Result:
+             holding_rate: float = 0.25, backorders: bool = False, warmup: int = 0,
+             trace: Optional[list] = None) -> Result:
     """Run one item through `demand`.
 
     rule_for(day)      returns the reorder rule in force that day
     draw_lead_time()   returns the delivery time of the next order, in days
     warmup             first days that are simulated but not counted
+    trace              list that receives one Day per day, if given
     """
     on_hand, owed, on_order = float(start_stock), 0.0, 0.0
     arriving = {}  # day -> units due
@@ -90,6 +104,7 @@ def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_st
 
         # 3. review and order
         rule = rule_for(day)
+        quantity = 0
         if day % rule.review_days == 0:
             quantity = rule.order(on_hand + on_order - owed, item.pack_size, item.min_order)
             if quantity:
@@ -97,6 +112,9 @@ def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_st
                 arriving[due] = arriving.get(due, 0) + quantity
                 on_order += quantity
                 orders += counted
+
+        if trace is not None:
+            trace.append(Day(wanted, missing, received, quantity, on_hand))
 
     days = max(0, len(demand) - warmup)
     return Result(

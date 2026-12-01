@@ -86,5 +86,25 @@ class ConservationTests(unittest.TestCase):
             self.assertAlmostEqual(20 + sum(ordered) / 2 - sold, result.average_on_hand)
 
 
+class TraceTests(unittest.TestCase):
+    def test_days_of_the_hand_worked_example(self):
+        trace = []
+        run([4] * 5, FixedQuantity(4, 8), start=10, trace=trace)
+        self.assertEqual([day.on_hand for day in trace], [6, 2, 0, 8, 4])
+        self.assertEqual([day.short for day in trace], [0, 0, 2, 4, 0])
+        self.assertEqual([day.ordered for day in trace], [0, 8, 0, 0, 8])
+        self.assertEqual([day.received for day in trace], [0, 0, 0, 8, 0])
+
+    def test_trace_adds_up_to_the_result(self):
+        trace, rng = [], random.Random(3)
+        demand = [rng.randrange(9) for _ in range(200)]
+        result = run(demand, FixedQuantity(12, 30), lead=3, start=20, trace=trace)
+        self.assertEqual(sum(day.short for day in trace), result.short)
+        self.assertEqual(sum(1 for day in trace if day.ordered), result.orders)
+        received = sum(day.received for day in trace)
+        sold = sum(day.wanted - day.short for day in trace)
+        self.assertEqual(20 + received - sold, trace[-1].on_hand)
+
+
 if __name__ == "__main__":
     unittest.main()
