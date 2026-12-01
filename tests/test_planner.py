@@ -86,5 +86,27 @@ class CostBalanceTests(unittest.TestCase):
         self.assertEqual(plans[0], plans[1])
 
 
+class PlanStepsTests(unittest.TestCase):
+    def test_steps_add_up_to_the_rule(self):
+        now = situation(noisy())
+        for name in ("demand_spread", "forecast_error", "fill_rate", "cost_balance",
+                     "weekly_review"):
+            plan = POLICIES[name](now)
+            level = getattr(plan.rule, "reorder_point", None) or plan.rule.target
+            with self.subTest(name):
+                self.assertAlmostEqual(plan.expected + plan.safety_stock, level)
+                self.assertAlmostEqual(plan.spread**2 - plan.demand_error**2,
+                                       (plan.daily_demand * now.lead.std) ** 2)
+
+    def test_safety_stock_is_z_times_the_spread(self):
+        plan = POLICIES["forecast_error"](situation(noisy(), service=0.975))
+        self.assertAlmostEqual(plan.safety_stock, 1.95996 * plan.spread, places=3)
+
+    def test_weekly_review_protects_six_days_longer_than_daily(self):
+        now = situation(noisy())
+        self.assertEqual(POLICIES["weekly_review"](now).period,
+                         POLICIES["forecast_error"](now).period + 6)
+
+
 if __name__ == "__main__":
     unittest.main()
