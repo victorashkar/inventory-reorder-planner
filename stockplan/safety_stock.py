@@ -66,6 +66,23 @@ def for_fill_rate(spread: float, order_quantity: float, fill_rate: float) -> flo
     return high * spread
 
 
+def service_from_costs(order_quantity: float, yearly_demand: float, margin: float,
+                       holding_cost: float) -> float:
+    """Cycle service at which one more unit of safety stock costs what it earns.
+
+    Holding one unit costs `holding_cost` a year. It saves one lost `margin` in
+    every cycle that would have run out, and there are yearly_demand /
+    order_quantity cycles a year. The two are equal (demand that finds no stock is
+    lost, as in the simulation) when
+        chance of running out = holding * Q / (holding * Q + margin * yearly demand)
+    """
+    if min(order_quantity, yearly_demand, holding_cost) <= 0 or margin < 0:
+        raise ValueError("quantity, demand and holding cost must be above zero, "
+                         "and the margin cannot be negative")
+    hold = holding_cost * order_quantity
+    return 1 - hold / (hold + margin * yearly_demand)
+
+
 def empirical_reorder_point(demand: list[float], lead_days: list[int], review_days: int,
                             service: float, draws: int = 2000, seed: int = 1) -> float:
     """Reorder point read from resampled history instead of a bell curve.

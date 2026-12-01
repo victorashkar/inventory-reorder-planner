@@ -71,5 +71,20 @@ class PlannerTests(unittest.TestCase):
                 self.assertGreater(policy(situation(noisy(days=21))).daily_demand, 0)
 
 
+class CostBalanceTests(unittest.TestCase):
+    def test_more_margin_means_more_safety_stock(self):
+        low = POLICIES["cost_balance"](situation(noisy(), item=replace(ITEM, unit_price=5.5)))
+        high = POLICIES["cost_balance"](situation(noisy(), item=replace(ITEM, unit_price=15)))
+        self.assertGreater(high.safety_stock, low.safety_stock)
+
+    def test_no_margin_means_no_safety_stock(self):
+        plan = POLICIES["cost_balance"](situation(noisy(), item=replace(ITEM, unit_price=5)))
+        self.assertEqual(plan.safety_stock, 0)
+
+    def test_the_typed_service_target_is_not_used(self):
+        plans = [POLICIES["cost_balance"](situation(noisy(), service=s)) for s in (0.8, 0.99)]
+        self.assertEqual(plans[0], plans[1])
+
+
 if __name__ == "__main__":
     unittest.main()

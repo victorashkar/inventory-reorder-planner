@@ -87,6 +87,19 @@ def fill_rate(now: Situation) -> Plan:
     return Plan(method, daily, safety, FixedQuantity(expected + safety, size))
 
 
+def cost_balance(now: Situation) -> Plan:
+    """As forecast_error, but the costs set the service level, not a target."""
+    method, daily, expected, spread = _forecast_error_basis(now, 1)
+    size = _order_size(now, daily)
+    if daily > 0 and now.item.unit_margin > 0:
+        service = ss.service_from_costs(size, daily * 365, now.item.unit_margin,
+                                        now.item.unit_cost * now.holding_rate)
+        safety = ss.for_cycle_service(spread, service)
+    else:
+        safety = 0.0  # nothing is lost by running out
+    return Plan(method, daily, safety, FixedQuantity(expected + safety, size))
+
+
 def resampled(now: Situation) -> Plan:
     """Reorder point read from resampled history of the last year."""
     recent = now.demand[-365:]
@@ -118,6 +131,7 @@ POLICIES = {
     "demand_spread": _skip_unsold(demand_spread),
     "forecast_error": _skip_unsold(forecast_error),
     "fill_rate": _skip_unsold(fill_rate),
+    "cost_balance": _skip_unsold(cost_balance),
     "resampled": _skip_unsold(resampled),
     "weekly_review": _skip_unsold(weekly_review),
 }

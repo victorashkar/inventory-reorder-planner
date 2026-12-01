@@ -94,5 +94,36 @@ class EmpiricalTests(unittest.TestCase):
             ss.empirical_reorder_point([], [3], 1, 0.9)
 
 
+class ServiceFromCostsTests(unittest.TestCase):
+    def test_by_hand(self):
+        # Holding 2 * 100 = 200 against 5 * 360 = 1800 of margin: 1 - 200 / 2000.
+        self.assertAlmostEqual(ss.service_from_costs(100, 360, 5, 2), 0.9)
+
+    def test_direction_of_every_input(self):
+        base = ss.service_from_costs(100, 360, 5, 2)
+        self.assertLess(ss.service_from_costs(200, 360, 5, 2), base)  # fewer chances
+        self.assertGreater(ss.service_from_costs(100, 720, 5, 2), base)
+        self.assertGreater(ss.service_from_costs(100, 360, 9, 2), base)
+        self.assertLess(ss.service_from_costs(100, 360, 5, 4), base)
+
+    def test_matches_the_cheapest_safety_stock_found_by_trying_all(self):
+        """Yearly cost = holding the safety stock and what is left over in each
+        cycle, plus margin lost in each cycle, with normal demand."""
+        spread, size, yearly, margin, hold = 30, 200, 3650, 2.0, 5.0
+
+        def cost(safety):
+            short = spread * ss.normal_loss(safety / spread)
+            return hold * (safety + short) + margin * short * yearly / size
+
+        cheapest = min(range(0, 151), key=cost)
+        service = ss.service_from_costs(size, yearly, margin, hold)
+        self.assertAlmostEqual(ss.for_cycle_service(spread, service), cheapest, delta=0.5)
+
+    def test_free_holding_and_no_demand_rejected(self):
+        for bad in ((0, 1, 1, 1), (1, 0, 1, 1), (1, 1, -1, 1), (1, 1, 1, 0)):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                ss.service_from_costs(*bad)
+
+
 if __name__ == "__main__":
     unittest.main()
