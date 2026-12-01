@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Build and install
+        run: pip install .
+      - name: Run tests
+        run: python -m unittest -v
+      - name: Try the whole command line
+        run: |
+          stockplan generate data --skus 10
+          stockplan load data
+          stockplan classes
+          stockplan plan
+          stockplan simulate --repeats 1
+      - name: Quick benchmark
+        run: python benchmark.py --quick
