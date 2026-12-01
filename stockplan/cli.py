@@ -2,13 +2,15 @@
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from . import database as dbm
 from .classify import abc_classes, xyz_class
-from .cleaning import fill_stockout_days
 from .evaluate import combine, replay
-from .planner import POLICIES, Situation
+from .planner import POLICIES
+from .portfolio import cleaned_demand, situations, split_for_replay
+from .settings import load as load_settings
 from .synthetic import write_dataset
 
 
@@ -33,10 +35,6 @@ def open_database(args):
     return dbm.connect(args.db)
 
 
-def cleaned_demand(db, sku):
-    return fill_stockout_days(*dbm.daily_sales(db, sku))
-
-
 def cmd_generate(args):
     write_dataset(args.folder, args.skus, args.days, args.seed)
     print(f"Wrote synthetic data for {args.skus} SKUs and {args.days} days to {args.folder}")
@@ -58,29 +56,19 @@ def cmd_classes(args):
     db.close()
 
 
-CLASS_SERVICE = {"A": 0.98, "B": 0.95, "C": 0.90}  # used unless --service is given
-
-
-def situations(db, service=None) -> list[Situation]:
-    """One Situation per SKU, using all demand in the database."""
-    leads, days = dbm.lead_times(db), dbm.delivery_days(db)
-    classes = {sku: label for sku, _, label in abc_classes(db)}
-    result = []
-    for item in dbm.get_items(db):
-        if item.supplier not in leads:
-            raise ValueError(f"{item.sku}: no deliveries recorded for {item.supplier}")
-        demand = cleaned_demand(db, item.sku)
-        result.append(Situation(item, demand, leads[item.supplier], days[item.supplier],
-                                CLASS_SERVICE[classes[item.sku]] if service is None else service))
-    if not any(now.demand for now in result):
-        raise ValueError("there are no sales to plan from")
-    return result
+def read_situations(db, args):
+    """Situations with the saved settings, or one service target for every SKU."""
+    settings = load_settings(db)
+    if args.service is not None:
+        settings = replace(settings, service_a=args.service, service_b=args.service,
+                           service_c=args.service)
+    return situations(db, settings)
 
 
 def cmd_plan(args):
     db = open_database(args)
     rows = []
-    for now in situations(db, args.service):
+    for now in read_situations(db, args):
         plan = POLICIES[args.policy](now)
         fixed = hasattr(plan.rule, "quantity")
         rows.append([now.item.sku, plan.method, f"{now.service:.0%}", plan.daily_demand,
@@ -94,18 +82,13 @@ def cmd_plan(args):
 
 def cmd_simulate(args):
     db = open_database(args)
-    cases = situations(db, args.service)
+    cases = read_situations(db, args)
     db.close()
-    cases = [now for now in cases if len(now.demand) >= args.days + 28]
-    if not cases:
-        raise ValueError("--days leaves under four weeks of history to plan from")
+    pairs = split_for_replay(cases, args.days)
     rows = []
     for policy in POLICIES:
         total = combine([
-            replay(Situation(now.item, now.demand[:-args.days], now.lead, now.lead_days,
-                             now.service), now.demand[-args.days:], policy,
-                   range(args.repeats))
-            for now in cases])
+            replay(now, future, policy, range(args.repeats)) for now, future in pairs])
         rows.append([policy, total.fill_rate * 100, total.cycle_service * 100,
                      total.stockout_days / args.repeats, total.holding_cost / args.repeats,
                      total.order_cost / args.repeats, total.lost_margin / args.repeats,

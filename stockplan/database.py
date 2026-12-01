@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS deliveries (
     ordered  TEXT NOT NULL,
     received TEXT NOT NULL CHECK (received >= ordered)
 );
+CREATE TABLE IF NOT EXISTS settings (
+    name  TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
 
 
