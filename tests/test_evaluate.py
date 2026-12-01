@@ -49,6 +49,12 @@ class ReplayTests(unittest.TestCase):
         self.assertAlmostEqual(two.total_cost, 2 * one.total_cost)
         self.assertAlmostEqual(two.fill_rate, one.fill_rate)
 
+    def test_average_stock_of_the_same_run_twice_is_not_doubled(self):
+        one = evaluate.replay(situation(noisy()), noisy(5, 150), "forecast_error")
+        self.assertGreater(one.average_on_hand, 0)
+        self.assertAlmostEqual(evaluate.combine([one, one]).average_on_hand,
+                               one.average_on_hand)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,7 +24,7 @@ class Result:
     cycles: int             # deliveries received
     clean_cycles: int       # cycles that ended without any shortage
     orders: int
-    average_on_hand: float
+    on_hand_days: float     # units on hand added up over all days
     holding_cost: float
     order_cost: float
     lost_margin: float
@@ -32,6 +32,10 @@ class Result:
     @property
     def fill_rate(self) -> float:
         return 1 - self.short / self.demanded if self.demanded else 1.0
+
+    @property
+    def average_on_hand(self) -> float:
+        return self.on_hand_days / self.days if self.days else 0.0
 
     @property
     def cycle_service(self) -> float:
@@ -98,7 +102,7 @@ def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_st
     return Result(
         days=days, demanded=demanded, short=short, stockout_days=stockout_days,
         cycles=cycles, clean_cycles=clean_cycles, orders=orders,
-        average_on_hand=on_hand_sum / days if days else 0.0,
+        on_hand_days=on_hand_sum,
         holding_cost=on_hand_sum * item.unit_cost * holding_rate / 365,
         order_cost=orders * item.order_cost,
         lost_margin=0.0 if backorders else short * item.unit_margin,
