@@ -1,0 +1,96 @@
+# How it works, in plain words
+
+A shop must decide, for every product, when to reorder and how much. Too late and
+customers leave without buying; too early and money sits on the shelf. This
+program turns past sales into both numbers and shows its arithmetic.
+
+## 1. Load the data (`database.py`)
+
+Four CSV files go into a small database. Every row is checked: no negative units, no
+price below cost, no sale of an unknown item, no impossible date. One wrong row stops the load
+and the message names the file, the line and the reason. A day without a row counts as zero
+sales, but only after the item's first row: before that it was not on sale yet.
+
+## 2. From sales to demand (`cleaning.py`)
+
+An empty shelf sells nothing, but people still wanted the product. For a day marked out of
+stock the program uses the average of nearby days, the same weekday if it has at least four.
+If some units were sold before the shelf was empty, the estimate is never below them.
+
+## 3. Sort the items (`classify.py`)
+
+- **ABC** by revenue: A items make the first 80%, B the next 15%, C the rest. More
+  important items get a higher service target.
+- **XYZ** by how much weekly sales vary around their average.
+- **Pattern** by two numbers: days from one sale to the next (limit 1.32) and how much the
+  size of a sale varies (limit 0.49). Often and similar is *smooth*, often and varying is
+  *erratic*, rarely and similar is *intermittent*, rarely and varying is *lumpy*.
+
+## 4. Forecast (`forecast.py`, `accuracy.py`)
+
+Eight methods, each a few lines:
+
+| Method | Idea | Right for |
+|---|---|---|
+| moving_average | average of the last 28 days | a baseline |
+| last_week | repeat the last 7 days | a baseline with weekdays |
+| smoothing | average in which recent days weigh more | most steady items |
+| weekday_smoothing | the same, weekday pattern taken out and put back | strong weekdays |
+| damped_trend | level plus trend, the trend fades out | growing or shrinking items |
+| intermittent | size of a sale / days between sales | rare sales |
+| fading_intermittent | size of a sale x chance of one, falls while nothing sells | rare sales that may stop |
+| last_year | recent level, moved as demand moved a year ago | yearly peaks, needs over a year |
+
+Which one to use is tested on the past: stand on an old day, forecast with
+only what was known, compare with what happened, repeat about twelve times. The smallest
+typical error (RMSE) wins. The error is measured on the *total* of the days an order must last,
+because that total is what the stock has to cover.
+
+## 5. Safety stock (`safety_stock.py`)
+
+An order must last the delivery time plus the time until the next check: the
+protection period. Stock for the forecast alone would run out about half the time, so a
+buffer is added for two risks: the forecast is wrong, and the delivery is late. They are
+combined as square root of (a^2 + b^2), because both going wrong together is rare.
+
+How big the buffer is depends on what is promised:
+
+- **Cycle service**: no stockout in, say, 95% of order cycles. Buffer = 1.645 x risk.
+- **Fill rate**: 95% of units come from the shelf. A weaker promise, needs less.
+- **From costs**: keep one more unit as long as it saves more lost margin than it costs to
+  hold. Nobody has to invent a percentage.
+- **Resampling**: draw pieces of real history many times and read off the level that was enough
+  in 95% of them. No bell curve needed.
+
+## 6. Reorder point and order size (`policy.py`, `planner.py`)
+
+Reorder point = forecast for the protection period + safety stock. The order size is the EOQ,
+the size at which ordering costs and holding costs a year are equal, at most 90 days of
+demand, rounded up to whole packs. A *policy* is one combination of these choices.
+`explain.py` writes out every step for one item. [WORKED_EXAMPLE.md](WORKED_EXAMPLE.md) does
+one by hand.
+
+## 7. What to order today (`orders.py`)
+
+Stock position = on hand + on order. At or below the reorder point: order. If the position is
+less than the demand of one delivery time, it is already late and someone should call the
+supplier. More than a year of demand is reported as excess.
+
+## 8. Does it work? (`simulate.py`, `evaluate.py`)
+
+Hide the last months, plan with what was known before, and run the hidden days one by one: sell,
+receive, check, order. Count stockouts and costs. Every policy gets the same demand
+and the same random delivery times, so the difference is the policy.
+
+## 9. What does service cost? (`tradeoff.py`)
+
+For each service level from 80% to 99%: money in safety stock, the yearly cost of holding it,
+and the expected lost margin. The first rises faster and faster, the second falls; the
+lowest sum is the cheapest level.
+
+## 10. The web pages (`web/`)
+
+`pages.py` has one function per page and calls the modules above; it has no formulas of its
+own. `store.py` loads files into a separate database first and replaces the current data
+only if everything is right. `charts.py` draws lines as SVG. `portfolio.py` joins data and
+settings for both the pages and the command line.
