@@ -38,3 +38,18 @@ label { display: block; margin: 8px 0; }
 input, select, button { font: inherit; padding: 4px 8px; }
 .error { color: var(--bad); border-left: 4px solid var(--bad); padding: 4px 12px; }
 .note { color: var(--quiet); max-width: 75ch; }
+figure { margin: 12px 0; max-width: 900px; background: var(--card);
+  border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; }
+figcaption { font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 4px 0; font-size: 13px; }
+svg.chart { width: 100%; height: auto; }
+svg text { fill: var(--quiet); font-size: 12px; }
+svg path { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.series1 { stroke: var(--series1); }
+.series2 { stroke: var(--series2); stroke-dasharray: 5 3; }
+.quiet { stroke: var(--quiet); opacity: .6; }
+.short { stroke: var(--short); stroke-linecap: round; }
+.grid { stroke: var(--line); }
+.level { stroke: var(--ink); stroke-dasharray: 2 4; }
+.hover { fill: transparent; }
+.hover:hover { fill: var(--quiet); opacity: .25; }
