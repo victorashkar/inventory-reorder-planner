@@ -1,13 +1,13 @@
 {
   "name": "inventory-reorder-planner",
   "language": "Python",
-  "tech": ["Python", "SQL", "SQLite", "Demand Forecasting", "Inventory Management", "GitHub Actions"],
+  "tech": ["Python", "SQL", "SQLite", "Flask", "Demand Forecasting", "Inventory Management", "GitHub Actions"],
   "targets": ["inventory management", "demand forecasting", "safety stock and reorder points"],
-  "bullets": ["Python tool that forecasts demand, sets safety stock and reorder points, and simulates stockouts per policy"],
+  "bullets": ["Python/Flask app that forecasts demand, sets reorder points, proposes orders and simulates stockouts"],
   "summary": {
-    "what": "A Python command line tool that forecasts demand per SKU from a sales CSV, computes safety stock, reorder points and order sizes, and simulates stockouts and cost for six reorder policies. The data is synthetic.",
-    "how": "Sales, items and deliveries are loaded into SQLite with checks. Stockout days are filled in, six forecasting methods are backtested on lead-time totals, the forecast error and lead time spread give the safety stock, and a day-by-day simulator with rolling re-planning compares the policies. 112 unit tests and a benchmark run in CI.",
+    "what": "A Flask app and command line tool that forecasts demand per SKU from CSV files, computes safety stock, reorder points and order sizes with each step shown, lists what to order today, and simulates stockouts and cost for seven reorder policies. The data is synthetic.",
+    "how": "Sales, items, deliveries and stock are loaded into SQLite with checks. Stockout days are filled in, eight forecasting methods are backtested on lead-time totals, the forecast error and lead time spread give the safety stock, and a day-by-day simulator with rolling re-planning compares the policies. 234 unit tests, a web smoke test and a benchmark run in CI.",
     "hardest": "Getting the protection period right. The order of selling, receiving and reviewing decides whether stock must cover lead time or lead time plus review days; a test checks that exactly (L + R) days of demand is enough and one unit less is not.",
-    "say": "I built a tool that turns a sales CSV into reorder points and then replays 180 counted days to test them. On the synthetic data, basing safety stock on measured forecast error reached 92.1% cycle service against a 95% target, compared with 85.6% for a days-of-cover rule, at lower total cost. It also showed me that picking a forecast per SKU was no better than simple smoothing, 17.4% versus 17.1% error."
+    "say": "I built a tool that turns sales files into reorder points, shows the arithmetic on a web page, and replays 180 counted days to test the rules. On the synthetic data, basing safety stock on measured forecast error reached 92.7% cycle service against a 95% target, compared with 85.6% for a days-of-cover rule, at lower total cost. Setting the service level from margin and holding cost was cheapest, partly because the simulator makes the same assumption. Picking a forecast per SKU was no better than simple smoothing, 17.5% versus 17.1% error."
   }
 }
