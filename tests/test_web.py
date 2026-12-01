@@ -15,6 +15,7 @@ from stockplan.explain import METHOD_WORDS
 from stockplan.planner import POLICIES
 from stockplan.portfolio import find, situations, split_for_replay
 from stockplan.synthetic import write_dataset
+from stockplan.tradeoff import exchange_curve
 
 try:
     from stockplan.web import create_app
@@ -273,6 +274,26 @@ class ReplayPageTests(LoadedApp):
                              ("sku=GHOST", "no item"), ("policy=magic", "unknown policy")):
             with self.subTest(query):
                 self.assertIn(words, self.page(f"/replay?{query}", 400))
+
+
+class TradeoffPageTests(LoadedApp):
+    def test_table_matches_the_curve(self):
+        db = dbm.connect(self.path)
+        points = exchange_curve(situations(db, st.Settings()))
+        db.close()
+        text = self.page("/tradeoff")
+        for point in points:
+            self.assertIn(f'<td class="n">{point.cost:,.2f}</td>', text)
+        self.assertEqual(text.count("(lowest)"), 1)
+
+
+class EmptyPagesTests(EmptyApp):
+    def test_every_page_without_data_leads_to_the_start(self):
+        for address in ("/item/SKU001", "/orders", "/orders.csv", "/replay", "/tradeoff"):
+            answer = self.client.get(address, follow_redirects=True)
+            with self.subTest(address):
+                self.assertEqual(answer.status_code, 200)
+                self.assertIn("No data loaded yet", answer.text)
 
 
 if __name__ == "__main__":

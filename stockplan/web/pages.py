@@ -15,6 +15,7 @@ from ..forecast import METHODS, moving_average
 from ..orders import STATUS, write_csv
 from ..planner import POLICIES, POLICY_WORDS, protection_days
 from ..portfolio import ItemNotFound, find, proposals, situations, split_for_replay
+from ..tradeoff import cheapest, exchange_curve
 from .charts import Series, line_chart
 from .store import database, has_data, load_sample, load_uploads
 
@@ -101,6 +102,19 @@ def orders_csv():
     out = io.StringIO()
     write_csv(proposals(database(), st.load(database())), out)
     return csv_file(out.getvalue(), "orders.csv")
+
+
+@blueprint.get("/tradeoff")
+def tradeoff():
+    if not has_data():
+        return redirect(url_for("pages.overview"))
+    points = exchange_curve(situations(database(), st.load(database())))
+    labels = [f"{point.service:.1%}" for point in points]
+    chart = line_chart("Cost a year at each service level, all items", labels, [
+        Series("holding safety stock", [point.holding_cost for point in points]),
+        Series("expected lost margin", [point.lost_margin for point in points], "series2"),
+        Series("sum", [point.cost for point in points], "quiet")])
+    return render_template("tradeoff.html", points=points, best=cheapest(points), chart=chart)
 
 
 REPLAY_DRAWS = range(3)  # random delivery draws; the chart shows the first
