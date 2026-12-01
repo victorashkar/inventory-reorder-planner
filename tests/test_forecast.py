@@ -137,5 +137,23 @@ class LastYearTests(unittest.TestCase):
         self.assertLess(miss, plain / 10)
 
 
+class FadingIntermittentTests(unittest.TestCase):
+    def test_by_hand(self):
+        # First sale on day 2: size 10, chance 1/2. Day 3 without a sale: chance
+        # 0.5 * 0.95 = 0.475. Day 4 sells 20: size 11, chance 0.475 + 0.05 * 0.525.
+        found = fc.fading_intermittent([0, 10, 0, 20], 2)
+        self.assertAlmostEqual(found[0], 11 * 0.50125)
+        self.assertEqual(found[0], found[1])
+
+    def test_fades_by_5_percent_a_day_without_a_sale(self):
+        history = [0, 0, 6] * 20
+        before, after = (fc.fading_intermittent(h, 1)[0] for h in (history, history + [0] * 60))
+        self.assertAlmostEqual(after, before * 0.95**60)
+        self.assertEqual(fc.intermittent(history, 1), fc.intermittent(history + [0] * 60, 1))
+
+    def test_item_that_never_sold(self):
+        self.assertEqual(fc.fading_intermittent([0] * 50, 3), [0, 0, 0])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -128,6 +128,29 @@ def intermittent(history: list[float], horizon: int, alpha: float = 0.1) -> list
     return [(1 - alpha / 2) * size / gap] * horizon
 
 
+def fading_intermittent(history: list[float], horizon: int, alpha: float = 0.1,
+                        beta: float = 0.05) -> list[float]:
+    """TSB (Teunter, Syntetos, Babai): rare demand that may be dying out.
+
+    Smooths the size of a sale and the chance that a day has one. The chance is
+    updated every day, so it falls while nothing sells; Croston's method only
+    learns on a sale and would keep its old forecast for ever.
+    """
+    size = chance = None
+    for day, value in enumerate(history):
+        if size is None:
+            if value > 0:
+                size, chance = float(value), 1 / (day + 1)
+        elif value > 0:
+            size += alpha * (value - size)
+            chance += beta * (1 - chance)
+        else:
+            chance -= beta * chance
+    if size is None:
+        return [0.0] * horizon
+    return [chance * size] * horizon
+
+
 YEAR = 364  # 52 whole weeks, so that a Saturday is compared with a Saturday
 
 
@@ -163,5 +186,6 @@ METHODS = {
     "weekday_smoothing": weekday_smoothing,
     "damped_trend": damped_trend,
     "intermittent": intermittent,
+    "fading_intermittent": fading_intermittent,
     "last_year": last_year,
 }
