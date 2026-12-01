@@ -6,6 +6,7 @@
   <div><dt>Policy</dt><dd>{{ settings.policy }}</dd></div>
   <div><dt>Money in safety stock</dt><dd>{{ stock_value|money }}</dd></div>
 </dl>
+<p class="note">Choose an item to see its forecast and how each number came out.</p>
 <div class="scroll"><table>
   <caption>Classes: A, B, C by revenue; X, Y, Z by how much weekly demand varies.</caption>
   <thead><tr><th>Item</th><th>Class</th><th>Demand pattern</th><th>Forecast</th>
@@ -13,7 +14,7 @@
     <th class="n">Safety stock</th><th class="n">Reorder at</th><th class="n">Order</th></tr></thead>
   <tbody>
   {% for row in rows %}
-  <tr><th scope="row">{{ row.now.item.sku }}</th>
+  <tr><th scope="row"><a href="{{ url_for('pages.item', sku=row.now.item.sku) }}">{{ row.now.item.sku }}</a></th>
     <td>{{ row.abc }}{{ row.xyz }}</td><td>{{ row.pattern }}</td><td>{{ row.plan.method }}</td>
     <td class="n">{{ row.now.service|percent }}</td>
     <td class="n">{{ row.plan.daily_demand|number }}</td>

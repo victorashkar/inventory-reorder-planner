@@ -1,12 +1,18 @@
 """One function per page."""
 
+from datetime import timedelta
+
 from flask import Blueprint, Response, abort, redirect, render_template, request, url_for
 
 from .. import database as dbm
 from .. import settings as st
+from ..accuracy import compare_methods
 from ..classify import abc_classes, demand_pattern, xyz_class
-from ..planner import POLICIES, POLICY_WORDS
-from ..portfolio import situations
+from ..explain import METHOD_WORDS, explain
+from ..forecast import METHODS, moving_average
+from ..planner import POLICIES, POLICY_WORDS, protection_days
+from ..portfolio import ItemNotFound, find, situations
+from .charts import Series, line_chart
 from .store import database, has_data, load_sample, load_uploads
 
 blueprint = Blueprint("pages", __name__)
@@ -33,6 +39,43 @@ def overview():
     stock_value = sum(row["plan"].safety_stock * row["now"].item.unit_cost for row in rows)
     return render_template("overview.html", rows=rows, settings=settings,
                            stock_value=stock_value)
+
+
+SHOWN_DAYS = 120  # history on the item page
+
+
+@blueprint.get("/item/<sku>")
+def item(sku):
+    if not has_data():
+        return redirect(url_for("pages.overview"))
+    db, settings = database(), st.load(database())
+    try:
+        now = find(situations(db, settings), sku)
+    except ItemNotFound:
+        abort(404, f"There is no item {sku!r}.")
+    plan = POLICIES[settings.policy](now)
+    period = protection_days(now, review_days=1)
+    scores = compare_methods(METHODS, now.demand, period)
+    ranked = sorted(scores.items(), key=lambda pair: pair[1].rmse)
+    return render_template("item.html", now=now, plan=plan, settings=settings, period=period,
+                           pattern=demand_pattern(now.demand), scores=ranked,
+                           words=METHOD_WORDS, steps=explain(now, plan, settings.policy),
+                           chart=demand_chart(db, now, plan.method))
+
+
+def demand_chart(db, now, method):
+    """Recorded sales, estimated demand and the forecast, on one calendar."""
+    days = max(1, round(now.lead.mean + 7))
+    forecast = METHODS.get(method, moving_average)(now.demand, days)
+    known = now.demand[-SHOWN_DAYS:]
+    sold = dbm.daily_sales(db, now.item.sku)[0][-SHOWN_DAYS:]
+    first = dbm.last_day(db) - timedelta(days=len(known) - 1)
+    labels = [(first + timedelta(days=k)).isoformat() for k in range(len(known) + days)]
+    ahead, past = [None] * days, [None] * len(known)
+    return line_chart(f"Units a day, and the forecast for the next {days} days", labels, [
+        Series("demand with stockout days filled in", known + ahead, "quiet"),
+        Series("units sold", [float(units) for units in sold] + ahead),
+        Series("forecast", past + forecast, "series2")])
 
 
 def settings_from(form) -> st.Settings:

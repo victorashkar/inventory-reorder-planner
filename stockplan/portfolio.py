@@ -42,11 +42,15 @@ def proposals(db: sqlite3.Connection, settings: Settings) -> list[Proposal]:
                        for now in situations(db, settings) if now.item.sku in levels])
 
 
+class ItemNotFound(ValueError):
+    pass
+
+
 def find(cases: list[Situation], sku: str) -> Situation:
     for now in cases:
         if now.item.sku == sku:
             return now
-    raise ValueError(f"there is no item {sku!r}")
+    raise ItemNotFound(f"there is no item {sku!r}")
 
 
 def split_for_replay(cases: list[Situation], days: int) -> list[tuple[Situation, list[float]]]:

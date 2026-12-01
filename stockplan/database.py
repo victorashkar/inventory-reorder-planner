@@ -230,6 +230,11 @@ def daily_sales(db: sqlite3.Connection, sku: str) -> tuple[list[int], list[bool]
     return [row[1] for row in rows], [bool(row[2]) for row in rows]
 
 
+def last_day(db: sqlite3.Connection) -> date:
+    """The last day of the sales file; every item's history ends there."""
+    return date.fromisoformat(db.execute("SELECT MAX(date) FROM sales").fetchone()[0])
+
+
 # SQLite has no standard deviation function, so use
 # variance = average of squares - square of the average.
 LEAD_TIME_SQL = """

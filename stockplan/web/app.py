@@ -38,7 +38,6 @@ def bad_input(error):
 
 HTTP_WORDS = {
     403: "This request came from another site.",
-    404: "There is no such page.",
     413: f"The files are larger than {MAX_UPLOAD // 1024 ** 2} MB.",
 }
 

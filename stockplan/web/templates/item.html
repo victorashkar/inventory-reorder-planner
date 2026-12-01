@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ now.item.sku }}{% endblock %}
+{% block main %}
+<h1>{{ now.item.sku }}</h1>
+<p>Supplier {{ now.item.supplier }}: {{ now.lead.mean|number }} days to deliver on average,
+standard deviation {{ now.lead.std|number }}, from {{ now.lead.samples }} deliveries.
+{{ pattern.name|capitalize }} demand{% if pattern.name != "no demand" %}, a sale every
+{{ pattern.interval|number }} days{% endif %}.</p>
+{{ chart }}
+<h2>Why this reorder point and order size</h2>
+<p class="note">Policy {{ settings.policy }}.
+{% if plan.service %}Service level {{ plan.service|percent }}.{% endif %}</p>
+<div class="scroll"><table>
+  <thead><tr><th>Step</th><th>Calculation</th><th class="n">Result</th></tr></thead>
+  <tbody>{% for step in steps %}
+  <tr><th scope="row">{{ step.name }}</th><td>{{ step.how }}</td>
+    <td class="n">{{ step.result }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2>Forecasts compared</h2>
+{% if scores %}
+<p class="note">Each method forecast the total of {{ period }} days from {{ scores[0][1].tests }}
+past days, seeing only what was known then. The smallest RMSE is first; policies that
+choose a forecast use it. Bias above 0 means too high. A tracking signal beyond 4 or -4 means
+the method is wrong in the same direction too often.</p>
+<div class="scroll"><table>
+  <thead><tr><th>Method</th><th>What it does</th><th class="n">RMSE, units</th>
+    <th class="n">Average error, units</th><th class="n">Bias</th>
+    <th class="n">Tracking signal</th></tr></thead>
+  <tbody>{% for name, score in scores %}
+  <tr><th scope="row">{{ name }}</th><td>{{ words[name] }}</td>
+    <td class="n">{{ score.rmse|number }}</td><td class="n">{{ score.mae|number }}</td>
+    <td class="n">{{ score.bias|percent }}</td>
+    <td class="n">{{ score.tracking_signal|number }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<p>{{ now.demand|length }} days of history are too few to test forecasts of {{ period }} days,
+so the moving average is used.</p>
+{% endif %}
+{% endblock %}

@@ -7,7 +7,9 @@ from pathlib import Path
 
 from stockplan import database as dbm
 from stockplan import settings as st
+from stockplan.explain import METHOD_WORDS
 from stockplan.planner import POLICIES
+from stockplan.portfolio import find, situations
 from stockplan.synthetic import write_dataset
 
 try:
@@ -72,7 +74,7 @@ class StartTests(EmptyApp):
         self.assertIn("Data: synthetic sample data", text)
 
     def test_unknown_page(self):
-        self.assertIn("There is no such page", self.page("/nothing", 404))
+        self.assertIn("That did not work", self.page("/nothing", 404))
 
     def test_request_from_another_site_is_refused(self):
         answer = self.client.post("/sample", headers={"Origin": "http://elsewhere.example"})
@@ -183,6 +185,41 @@ class SettingsPageTests(LoadedApp):
             self.client.post("/settings", data={**self.GOOD, "policy": policy})
             with self.subTest(policy):
                 self.assertIn(f"<dd>{policy}</dd>", self.page("/"))
+
+
+class ItemPageTests(LoadedApp):
+    def test_shows_the_same_numbers_as_the_plan(self):
+        db = dbm.connect(self.path)
+        now = find(situations(db, st.Settings()), "SKU001")
+        db.close()
+        plan = POLICIES["forecast_error"](now)
+        text = self.page("/item/SKU001")
+        self.assertIn(f'<td class="n">{plan.rule.reorder_point:.1f}</td>', text)
+        self.assertIn(f'<td class="n">{plan.rule.quantity}</td>', text)
+        self.assertIn(METHOD_WORDS[plan.method], text)
+
+    def test_chart_ends_in_the_future(self):
+        # The sample has 400 days from 2024-01-01, so sales end on 2025-02-03.
+        text = self.page("/item/SKU001")
+        self.assertIn("<title>2025-02-03: demand with stockout days filled in", text)
+        self.assertIn("<title>2025-02-04: forecast", text)
+
+    def test_every_policy_is_explained(self):
+        for policy in POLICIES:
+            self.change(f"INSERT OR REPLACE INTO settings VALUES ('policy', '{policy}')")
+            with self.subTest(policy):
+                self.assertIn("Expected demand in those days", self.page("/item/SKU003"))
+
+    def test_short_history(self):
+        self.change("DELETE FROM sales WHERE date < '2025-01-20'")
+        self.assertIn("too few to test forecasts", self.page("/item/SKU001"))
+
+    def test_item_without_sales(self):
+        self.change("DELETE FROM sales WHERE sku = 'SKU002'")
+        self.assertIn("never ordered", self.page("/item/SKU002"))
+
+    def test_unknown_item(self):
+        self.assertIn("There is no item", self.page("/item/GHOST", 404))
 
 
 if __name__ == "__main__":
