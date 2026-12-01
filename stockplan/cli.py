@@ -10,8 +10,9 @@ from .accuracy import choose_method, compare_methods
 from .classify import abc_classes, demand_pattern, xyz_class
 from .evaluate import combine, replay
 from .forecast import METHODS
+from .orders import write_csv
 from .planner import POLICIES, protection_days
-from .portfolio import cleaned_demand, find, situations, split_for_replay
+from .portfolio import cleaned_demand, find, proposals, situations, split_for_replay
 from .settings import load as load_settings
 from .synthetic import write_dataset
 
@@ -84,6 +85,23 @@ def cmd_plan(args):
                  "safety stock", "reorder at", "order"], rows)
 
 
+def cmd_orders(args):
+    db = open_database(args)
+    found = proposals(db, load_settings(db))
+    db.close()
+    if args.csv:
+        with open(args.csv, "w", newline="", encoding="utf-8") as handle:
+            write_csv(found, handle)
+        print(f"Wrote {len(found)} rows to {args.csv}")
+        return
+    rows = [[p.item.sku, p.item.supplier, p.status, p.on_hand, p.on_order, p.level,
+             p.quantity, p.value] for p in found if p.quantity]
+    print_table(["sku", "supplier", "status", "on hand", "on order", "reorder at",
+                 "order", "value"], rows)
+    print(f"{len(rows)} of {len(found)} items to order, "
+          f"{sum(p.value for p in found):,.2f} in total")
+
+
 def cmd_forecasts(args):
     db = open_database(args)
     now = find(read_situations(db, args), args.sku)
@@ -143,6 +161,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = add("plan", cmd_plan, "safety stock, reorder point and order size per SKU")
     sub.add_argument("--policy", choices=POLICIES, default="forecast_error")
     sub.add_argument("--service", type=float, help="target such as 0.95 for all SKUs")
+    sub = add("orders", cmd_orders, "what to order today, most urgent first")
+    sub.add_argument("--csv", help="write every item to this CSV file instead")
     sub = add("forecasts", cmd_forecasts, "compare every forecast method for one SKU")
     sub.add_argument("sku")
     sub.set_defaults(service=None)

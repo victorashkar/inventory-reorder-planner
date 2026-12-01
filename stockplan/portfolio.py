@@ -6,7 +6,8 @@ from dataclasses import replace
 from . import database as dbm
 from .classify import abc_classes
 from .cleaning import fill_stockout_days
-from .planner import Situation
+from .orders import Proposal, by_urgency, propose
+from .planner import POLICIES, Situation
 from .settings import Settings
 
 
@@ -29,6 +30,16 @@ def situations(db: sqlite3.Connection, settings: Settings) -> list[Situation]:
     if not any(now.demand for now in result):
         raise ValueError("there are no sales to plan from")
     return result
+
+
+def proposals(db: sqlite3.Connection, settings: Settings) -> list[Proposal]:
+    """Order proposals, most urgent first, for every SKU in stock.csv."""
+    levels = dbm.stock_levels(db)
+    if not levels:
+        raise ValueError("there is no stock on hand to plan from; load a stock.csv")
+    policy = POLICIES[settings.policy]
+    return by_urgency([propose(now.item, policy(now), now.lead.mean, *levels[now.item.sku])
+                       for now in situations(db, settings) if now.item.sku in levels])
 
 
 def find(cases: list[Situation], sku: str) -> Situation:

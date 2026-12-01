@@ -119,5 +119,38 @@ class ForecastsTests(unittest.TestCase):
         self.assertIn("no item 'GHOST'", err)
 
 
+class OrdersTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.folder, self.db = Path(self.temp.name), Path(self.temp.name) / "stock.db"
+        call("generate", self.folder, "--skus", 6, "--days", 300)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_only_items_to_order_are_listed_and_the_total_matches(self):
+        (self.folder / "stock.csv").write_text(
+            "sku,on_hand,on_order\nSKU001,0,0\nSKU002,90000,0\n")
+        call("load", self.folder, "--db", self.db)
+        code, out, _ = call("orders", "--db", self.db)
+        self.assertEqual(code, 0)
+        self.assertIn("SKU001", out)
+        self.assertNotIn("SKU002", out)
+        self.assertIn("1 of 2 items to order", out)
+
+    def test_csv_has_every_item(self):
+        call("load", self.folder, "--db", self.db)
+        target = self.folder / "orders.csv"
+        self.assertEqual(call("orders", "--db", self.db, "--csv", target)[0], 0)
+        self.assertEqual(len(target.read_text().splitlines()), 7)
+
+    def test_without_stock_file(self):
+        (self.folder / "stock.csv").unlink()
+        call("load", self.folder, "--db", self.db)
+        code, _, err = call("orders", "--db", self.db)
+        self.assertEqual(code, 1)
+        self.assertIn("load a stock.csv", err)
+
+
 if __name__ == "__main__":
     unittest.main()
