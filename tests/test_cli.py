@@ -151,6 +151,12 @@ class OrdersTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("load a stock.csv", err)
 
+    def test_tradeoff_marks_one_lowest_cost(self):
+        call("load", self.folder, "--db", self.db)
+        code, out, _ = call("tradeoff", "--db", self.db)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count("lowest"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

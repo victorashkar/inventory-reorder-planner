@@ -16,6 +16,7 @@ from .planner import POLICIES, protection_days
 from .portfolio import cleaned_demand, find, proposals, situations, split_for_replay
 from .settings import load as load_settings
 from .synthetic import write_dataset
+from .tradeoff import cheapest, exchange_curve
 
 
 def print_table(header: list[str], rows: list[list]) -> None:
@@ -135,6 +136,18 @@ def cmd_forecasts(args):
                  for name, score in sorted(scores.items(), key=lambda pair: pair[1].rmse)])
 
 
+def cmd_tradeoff(args):
+    db = open_database(args)
+    points = exchange_curve(situations(db, load_settings(db)))
+    db.close()
+    best = cheapest(points)
+    print_table(["service", "safety stock value", "holding / year", "lost margin / year",
+                 "sum", ""],
+                [[f"{point.service:.1%}", point.stock_value, point.holding_cost,
+                  point.lost_margin, point.cost, "lowest" if point is best else ""]
+                 for point in points])
+
+
 def cmd_simulate(args):
     db = open_database(args)
     cases = read_situations(db, args)
@@ -181,6 +194,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = add("forecasts", cmd_forecasts, "compare every forecast method for one SKU")
     sub.add_argument("sku")
     sub.set_defaults(service=None)
+    add("tradeoff", cmd_tradeoff, "what each step of service costs and saves")
     sub = add("simulate", cmd_simulate, "replay recent demand under every policy")
     sub.add_argument("--days", type=int, default=240, help="length of the replay")
     sub.add_argument("--repeats", type=int, default=3, help="random delivery draws")
