@@ -18,5 +18,24 @@ class BaselineTests(unittest.TestCase):
         self.assertEqual(fc.last_week([2, 4], 2), [3, 3])
 
 
+class SmoothingTests(unittest.TestCase):
+    def test_constant_demand_is_forecast_exactly(self):
+        for value in fc.exponential_smoothing([6] * 100, 3):
+            self.assertAlmostEqual(value, 6)
+
+    def test_hand_worked_level(self):
+        level, error = fc._smooth([10] * 28 + [20], 0.5)
+        self.assertEqual((level, error), (15, 100))
+
+    def test_follows_a_jump_but_ignores_pure_noise(self):
+        jumped = fc.exponential_smoothing([5] * 60 + [15] * 60, 1)[0]
+        self.assertGreater(jumped, 14.5)
+        noisy = fc.exponential_smoothing([0, 10] * 100, 1)[0]
+        self.assertAlmostEqual(noisy, 5, delta=0.5)
+
+    def test_empty_history(self):
+        self.assertEqual(fc.exponential_smoothing([], 2), [0, 0])
+
+
 if __name__ == "__main__":
     unittest.main()
