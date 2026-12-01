@@ -7,6 +7,8 @@ from pathlib import Path
 from . import database as dbm
 from .classify import abc_classes, xyz_class
 from .cleaning import fill_stockout_days
+from .evaluate import combine, replay
+from .planner import POLICIES, Situation
 from .synthetic import write_dataset
 
 
@@ -56,6 +58,60 @@ def cmd_classes(args):
     db.close()
 
 
+CLASS_SERVICE = {"A": 0.98, "B": 0.95, "C": 0.90}  # used unless --service is given
+
+
+def situations(db, service=None) -> list[Situation]:
+    """One Situation per SKU, using all demand in the database."""
+    leads, days = dbm.lead_times(db), dbm.delivery_days(db)
+    classes = {sku: label for sku, _, label in abc_classes(db)}
+    result = []
+    for item in dbm.get_items(db):
+        if item.supplier not in leads:
+            raise ValueError(f"{item.sku}: no deliveries recorded for {item.supplier}")
+        demand = cleaned_demand(db, item.sku)
+        if not demand:
+            raise ValueError("there are no sales to plan from")
+        result.append(Situation(item, demand, leads[item.supplier], days[item.supplier],
+                                service or CLASS_SERVICE[classes[item.sku]]))
+    return result
+
+
+def cmd_plan(args):
+    db = open_database(args)
+    rows = []
+    for now in situations(db, args.service):
+        plan = POLICIES[args.policy](now)
+        fixed = hasattr(plan.rule, "quantity")
+        rows.append([now.item.sku, plan.method, f"{now.service:.0%}", plan.daily_demand,
+                     now.lead.mean, plan.safety_stock,
+                     plan.rule.reorder_point if fixed else "-",
+                     str(plan.rule.quantity) if fixed else f"up to {plan.rule.target:.0f}"])
+    db.close()
+    print_table(["sku", "forecast", "service", "per day", "lead days",
+                 "safety stock", "reorder at", "order"], rows)
+
+
+def cmd_simulate(args):
+    db = open_database(args)
+    cases = situations(db, args.service)
+    db.close()
+    if args.days >= len(cases[0].demand) - 28:
+        raise ValueError("--days leaves under four weeks of history to plan from")
+    rows = []
+    for policy in POLICIES:
+        total = combine([
+            replay(Situation(now.item, now.demand[:-args.days], now.lead, now.lead_days,
+                             now.service), now.demand[-args.days:], policy, seed)
+            for now in cases for seed in range(args.repeats)])
+        rows.append([policy, total.fill_rate * 100, total.cycle_service * 100,
+                     total.stockout_days / args.repeats, total.holding_cost / args.repeats,
+                     total.order_cost / args.repeats, total.lost_margin / args.repeats,
+                     total.total_cost / args.repeats])
+    print_table(["policy", "fill %", "cycle %", "stockout days", "holding", "ordering",
+                 "lost margin", "total cost"], rows)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="stockplan", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -75,6 +131,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub = add("load", cmd_load, "load items, sales and deliveries CSV files")
     sub.add_argument("folder", nargs="?", default="data")
     add("classes", cmd_classes, "ABC/XYZ class of each SKU")
+    sub = add("plan", cmd_plan, "safety stock, reorder point and order size per SKU")
+    sub.add_argument("--policy", choices=POLICIES, default="forecast_error")
+    sub.add_argument("--service", type=float, help="target such as 0.95 for all SKUs")
+    sub = add("simulate", cmd_simulate, "replay recent demand under every policy")
+    sub.add_argument("--days", type=int, default=240, help="length of the replay")
+    sub.add_argument("--repeats", type=int, default=3, help="random delivery draws")
+    sub.add_argument("--service", type=float)
     return parser
 
 

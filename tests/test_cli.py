@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from stockplan.cli import main
+from stockplan.planner import POLICIES
 
 
 def call(*argv):
@@ -37,6 +38,29 @@ class CliTests(unittest.TestCase):
         code, out, _ = call("classes", "--db", self.db)
         self.assertEqual(code, 0)
         self.assertEqual(out.count("SKU"), 5)
+
+    def test_plan_covers_every_sku_for_every_policy(self):
+        for policy in POLICIES:
+            code, out, err = call("plan", "--db", self.db, "--policy", policy)
+            with self.subTest(policy):
+                self.assertEqual((code, err), (0, ""))
+                self.assertEqual(out.count("SKU"), 5)
+
+    def test_plan_rejects_impossible_service(self):
+        code, _, err = call("plan", "--db", self.db, "--service", 1.5)
+        self.assertEqual(code, 1)
+        self.assertIn("between 0 and 1", err)
+
+    def test_simulate_compares_all_policies(self):
+        code, out, _ = call("simulate", "--db", self.db, "--days", 120, "--repeats", 1)
+        self.assertEqual(code, 0)
+        for policy in POLICIES:
+            self.assertIn(policy, out)
+
+    def test_simulate_needs_history(self):
+        code, _, err = call("simulate", "--db", self.db, "--days", 390)
+        self.assertEqual(code, 1)
+        self.assertIn("history", err)
 
     def test_missing_database_is_a_clear_error(self):
         code, _, err = call("classes", "--db", self.db.with_name("none.db"))
