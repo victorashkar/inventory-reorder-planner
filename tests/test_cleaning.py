@@ -28,3 +28,11 @@ class CleaningTests(unittest.TestCase):
     def test_length_mismatch(self):
         with self.assertRaises(ValueError):
             fill_stockout_days([1, 2], [True])
+
+    def test_units_sold_before_the_shelf_was_empty_are_kept(self):
+        # A normal day sells 4. On day 10 nine were sold, then the shelf was empty.
+        units, in_stock = [4] * 21, [True] * 21
+        units[10], in_stock[10] = 9, False
+        self.assertEqual(fill_stockout_days(units, in_stock)[10], 9)
+        units[10] = 1
+        self.assertEqual(fill_stockout_days(units, in_stock)[10], 4)
