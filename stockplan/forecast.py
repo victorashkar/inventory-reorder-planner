@@ -128,6 +128,34 @@ def intermittent(history: list[float], horizon: int, alpha: float = 0.1) -> list
     return [(1 - alpha / 2) * size / gap] * horizon
 
 
+YEAR = 364  # 52 whole weeks, so that a Saturday is compared with a Saturday
+
+
+def last_year(history: list[float], horizon: int, window: int = 28) -> list[float]:
+    """Today's level, moved the way demand moved at this time last year.
+
+    index = last year's demand around the day to forecast (four weeks, centred)
+            / last year's demand in the four weeks that match the latest four weeks
+    Limited to 0.5 ... 2, because a quiet month last year can make it explode.
+    Needs a year, plus the four weeks that are compared; else the moving average.
+    """
+    today = len(history)
+    if today < YEAR + window:
+        return moving_average(history, horizon, window)
+    level = sum(history[-window:]) / window
+    then = history[today - YEAR - window:today - YEAR]
+    base = sum(then) / window
+    if base == 0:
+        return [level] * horizon
+    result = []
+    for step in range(horizon):
+        middle = today - YEAR + step % YEAR
+        around = history[middle - window // 2:middle + window // 2]
+        index = sum(around) / len(around) / base
+        result.append(level * min(2.0, max(0.5, index)))
+    return result
+
+
 METHODS = {
     "moving_average": moving_average,
     "last_week": last_week,
@@ -135,4 +163,5 @@ METHODS = {
     "weekday_smoothing": weekday_smoothing,
     "damped_trend": damped_trend,
     "intermittent": intermittent,
+    "last_year": last_year,
 }

@@ -1,3 +1,4 @@
+import math
 import unittest
 
 from stockplan import forecast as fc
@@ -95,6 +96,45 @@ class ContractTests(unittest.TestCase):
                     predicted = method(history, 11)
                     self.assertEqual(len(predicted), 11)
                     self.assertGreaterEqual(min(predicted), 0)
+
+
+class LastYearTests(unittest.TestCase):
+    def test_by_hand(self):
+        # A year ago: 28 days of 10 (the base), then 14 days of 10 and 14 of 20.
+        # Now the level is 30. For the first day ahead the four weeks centred a year
+        # ago are 14 days of the base and the 14 days of 10: index 1, forecast 30.
+        # For day 15 ahead they are 14 days of 10 and 14 of 20: index 1.5, forecast 45.
+        history = [10.0] * 42 + [20.0] * 14 + [30.0] * (364 - 28)
+        found = fc.last_year(history, 15)
+        self.assertEqual(len(history), 364 + 28)
+        self.assertAlmostEqual(found[0], 30)
+        self.assertAlmostEqual(found[14], 45)
+
+    def test_index_is_limited_to_double_and_half(self):
+        rising = [1.0] * 28 + [50.0] * 336 + [10.0] * 28
+        self.assertAlmostEqual(fc.last_year(rising, 20)[19], 20)
+        falling = [100.0] * 28 + [1.0] * 336 + [10.0] * 28
+        self.assertAlmostEqual(fc.last_year(falling, 20)[19], 5)
+
+    def test_constant_demand_stays_constant(self):
+        self.assertEqual(fc.last_year([6.0] * 500, 30), [6.0] * 30)
+
+    def test_horizon_longer_than_a_year_stays_inside_the_history(self):
+        self.assertEqual(len(fc.last_year([6.0] * 400, 380)), 380)
+
+    def test_under_a_year_falls_back(self):
+        history = [float(day % 5) for day in range(200)]
+        self.assertEqual(fc.last_year(history, 9), fc.moving_average(history, 9))
+
+    def test_nothing_sold_last_year(self):
+        self.assertEqual(fc.last_year([0.0] * 364 + [7.0] * 28, 3), [7.0] * 3)
+
+    def test_beats_the_moving_average_on_a_yearly_wave(self):
+        wave = [100 + 50 * math.sin(2 * math.pi * day / 364) for day in range(800)]
+        actual = sum(wave[740:800])
+        miss = abs(sum(fc.last_year(wave[:740], 60)) - actual)
+        plain = abs(sum(fc.moving_average(wave[:740], 60)) - actual)
+        self.assertLess(miss, plain / 10)
 
 
 if __name__ == "__main__":
