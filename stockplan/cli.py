@@ -70,10 +70,10 @@ def situations(db, service=None) -> list[Situation]:
         if item.supplier not in leads:
             raise ValueError(f"{item.sku}: no deliveries recorded for {item.supplier}")
         demand = cleaned_demand(db, item.sku)
-        if not demand:
-            raise ValueError("there are no sales to plan from")
         result.append(Situation(item, demand, leads[item.supplier], days[item.supplier],
                                 CLASS_SERVICE[classes[item.sku]] if service is None else service))
+    if not any(now.demand for now in result):
+        raise ValueError("there are no sales to plan from")
     return result
 
 
@@ -96,7 +96,8 @@ def cmd_simulate(args):
     db = open_database(args)
     cases = situations(db, args.service)
     db.close()
-    if args.days >= len(cases[0].demand) - 28:
+    cases = [now for now in cases if len(now.demand) >= args.days + 28]
+    if not cases:
         raise ValueError("--days leaves under four weeks of history to plan from")
     rows = []
     for policy in POLICIES:

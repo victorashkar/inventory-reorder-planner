@@ -70,5 +70,25 @@ class CliTests(unittest.TestCase):
         self.assertIn("run `load` first", err)
 
 
+class LaterLaunchTests(unittest.TestCase):
+    def test_item_launched_late_is_planned_on_its_own_days(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder, db = Path(temp) / "data", Path(temp) / "stock.db"
+            call("generate", folder, "--skus", 2, "--days", 400)
+            sales = folder / "sales.csv"
+            rows = sales.read_text().splitlines()
+            # SKU002 loses its first 340 days and sells exactly 10 a day after that.
+            kept = [row for row in rows if ",SKU002," not in row]
+            kept += [f"{row.split(',')[0]},SKU002,10,1"
+                     for row in [row for row in rows if ",SKU002," in row][340:]]
+            sales.write_text("\n".join(kept) + "\n")
+            call("load", folder, "--db", db)
+            _, out, _ = call("plan", "--db", db, "--policy", "days_of_cover")
+            line = next(line for line in out.splitlines() if line.startswith("SKU002"))
+            self.assertIn(" 10.0 ", line)
+            code, out, _ = call("simulate", "--db", db, "--days", 120, "--repeats", 1)
+            self.assertEqual(code, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
