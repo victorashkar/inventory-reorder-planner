@@ -92,7 +92,7 @@ def _write(path: Path, header: list[str], rows) -> None:
 
 
 def write_dataset(folder, skus: int = 40, days: int = 731, seed: int = 7) -> None:
-    """Write items, deliveries, sales and true-demand CSV files into `folder`.
+    """Write items, deliveries, sales, stock and true-demand CSV files into `folder`.
 
     sales.csv is what a planner would see: on a stockout day it shows zero units
     and in_stock = 0. true_demand.csv keeps what customers wanted on every day;
@@ -130,6 +130,13 @@ def write_dataset(folder, skus: int = 40, days: int = 731, seed: int = 7) -> Non
             ordered = START + timedelta(days=rng.randrange(max(1, days - 60)))
             received = ordered + timedelta(days=make_lead_time(rng, name))
             deliveries.append([name, ordered.isoformat(), received.isoformat()])
+    stock = []
+    for sku, *_ in items:
+        usual = sum(row[2] for row in truth if row[1] == sku) / days
+        on_hand = round(usual * rng.uniform(0, 60))
+        on_order = round(usual * rng.uniform(10, 30)) if rng.random() < 0.25 else 0
+        stock.append([sku, on_hand, on_order])
+    _write(folder / "stock.csv", ["sku", "on_hand", "on_order"], stock)
     _write(folder / "items.csv", ["sku", "supplier", "unit_cost", "unit_price",
                                   "order_cost", "pack_size", "min_order"], items)
     _write(folder / "sales.csv", ["date", "sku", "units", "in_stock"], sales)

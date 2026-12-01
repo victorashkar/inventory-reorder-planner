@@ -30,6 +30,11 @@ CREATE TABLE IF NOT EXISTS deliveries (
     ordered  TEXT NOT NULL,
     received TEXT NOT NULL CHECK (received >= ordered)
 );
+CREATE TABLE IF NOT EXISTS stock (
+    sku      TEXT PRIMARY KEY REFERENCES items(sku),
+    on_hand  INTEGER NOT NULL CHECK (on_hand >= 0),
+    on_order INTEGER NOT NULL CHECK (on_order >= 0)
+);
 CREATE TABLE IF NOT EXISTS settings (
     name  TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -53,6 +58,9 @@ PLAIN_WORDS = {
     "min_order >= 1": "min_order must be at least 1",
     "units >= 0": "units cannot be negative",
     "in_stock IN": "in_stock must be 0 or 1",
+    "UNIQUE constraint failed: stock": "this sku is listed twice",
+    "on_hand >= 0": "on_hand cannot be negative",
+    "on_order >= 0": "on_order cannot be negative",
     "received >= ordered": "received is before ordered",
 }
 
@@ -110,6 +118,7 @@ COLUMNS = {
               "min_order": _whole},
     "sales": {"date": _day, "sku": _name, "units": _whole, "in_stock": _whole},
     "deliveries": {"supplier": _name, "ordered": _day, "received": _day},
+    "stock": {"sku": _name, "on_hand": _whole, "on_order": _whole},
 }
 
 
@@ -147,9 +156,22 @@ def load_csv(db: sqlite3.Connection, table: str, path) -> int:
 
 
 def load_folder(db: sqlite3.Connection, folder) -> dict[str, int]:
-    """Load items, sales and deliveries. Returns the row count of each."""
-    return {table: load_csv(db, table, Path(folder) / f"{table}.csv")
-            for table in ("items", "sales", "deliveries")}
+    """Load the CSV files of a folder. Returns the row count of each.
+
+    stock.csv may be missing: it is only needed to propose orders.
+    """
+    counts = {}
+    for table in COLUMNS:
+        path = Path(folder) / f"{table}.csv"
+        if table != "stock" or path.exists():
+            counts[table] = load_csv(db, table, path)
+    return counts
+
+
+def stock_levels(db: sqlite3.Connection) -> dict[str, tuple[int, int]]:
+    """(on hand, on order) of each SKU that is in stock.csv."""
+    return {sku: (on_hand, on_order) for sku, on_hand, on_order in
+            db.execute("SELECT sku, on_hand, on_order FROM stock")}
 
 
 def get_items(db: sqlite3.Connection) -> list[Item]:

@@ -29,7 +29,7 @@ class LoadTests(Base):
     def test_loads_a_whole_generated_folder(self):
         write_dataset(self.folder, skus=3, days=30)
         self.assertEqual(dbm.load_folder(self.db, self.folder),
-                         {"items": 3, "sales": 90, "deliveries": 240})
+                         {"items": 3, "sales": 90, "deliveries": 240, "stock": 3})
         self.assertEqual([i.sku for i in dbm.get_items(self.db)],
                          ["SKU001", "SKU002", "SKU003"])
 
@@ -143,6 +143,26 @@ class PlainMessageTests(Base):
             for row, words in cases.items():
                 with self.subTest(row), self.assertRaisesRegex(dbm.DataError, words):
                     self.load(table, heads[table] + row + "\n")
+
+
+class StockTests(Base):
+    def test_stock_file_is_optional(self):
+        write_dataset(self.folder, skus=2, days=30)
+        (self.folder / "stock.csv").unlink()
+        self.assertNotIn("stock", dbm.load_folder(self.db, self.folder))
+        self.assertEqual(dbm.stock_levels(self.db), {})
+
+    def test_levels_per_sku(self):
+        self.load("items", ITEMS + "A,S,1,2,5,1,1\nB,S,1,2,5,1,1\n")
+        self.load("stock", "sku,on_hand,on_order\nA,12,30\n")
+        self.assertEqual(dbm.stock_levels(self.db), {"A": (12, 30)})
+
+    def test_bad_stock_rows_are_explained(self):
+        self.load("items", ITEMS + "A,S,1,2,5,1,1\n")
+        for row, words in (("A,-1,0", "on_hand cannot"), ("A,1,-2", "on_order cannot"),
+                           ("B,1,0", "not in items.csv"), ("A,1,0\nA,1,0", "listed twice")):
+            with self.subTest(row), self.assertRaisesRegex(dbm.DataError, words):
+                self.load("stock", "sku,on_hand,on_order\n" + row + "\n")
 
 
 if __name__ == "__main__":
