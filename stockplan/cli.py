@@ -9,6 +9,7 @@ from . import database as dbm
 from .accuracy import choose_method, compare_methods
 from .classify import abc_classes, demand_pattern, xyz_class
 from .evaluate import combine, replay
+from .explain import explain
 from .forecast import METHODS
 from .orders import write_csv
 from .planner import POLICIES, protection_days
@@ -83,6 +84,18 @@ def cmd_plan(args):
     db.close()
     print_table(["sku", "forecast", "service", "per day", "lead days",
                  "safety stock", "reorder at", "order"], rows)
+
+
+def cmd_explain(args):
+    db = open_database(args)
+    settings = load_settings(db)
+    now = find(situations(db, settings), args.sku)
+    db.close()
+    plan = POLICIES[settings.policy](now)
+    print(f"{args.sku}, policy {settings.policy}, service target {now.service:.0%}")
+    print_table(["step", "result", "calculation"],
+                [[step.name, step.result, step.how]
+                 for step in explain(now, plan, settings.policy)])
 
 
 def cmd_orders(args):
@@ -163,6 +176,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--service", type=float, help="target such as 0.95 for all SKUs")
     sub = add("orders", cmd_orders, "what to order today, most urgent first")
     sub.add_argument("--csv", help="write every item to this CSV file instead")
+    sub = add("explain", cmd_explain, "how the plan of one SKU came out, step by step")
+    sub.add_argument("sku")
     sub = add("forecasts", cmd_forecasts, "compare every forecast method for one SKU")
     sub.add_argument("sku")
     sub.set_defaults(service=None)

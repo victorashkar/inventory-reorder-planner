@@ -10,6 +10,9 @@ from .models import Item, LeadTime
 from .policy import FixedQuantity, OrderUpTo, economic_order_quantity, orderable
 
 
+MAX_ORDER_DAYS = 90  # a cheap item is not bought for longer than this
+
+
 @dataclass(frozen=True)
 class Situation:
     """Everything known about one item on the day the plan is made."""
@@ -40,10 +43,10 @@ class Plan:
 
 
 def _order_size(now: Situation, daily: float) -> int:
-    """EOQ, limited to 90 days of demand, in whole packs."""
+    """EOQ, limited to MAX_ORDER_DAYS of demand, in whole packs."""
     eoq = economic_order_quantity(daily, now.item.order_cost, now.item.unit_cost,
                                   now.holding_rate)
-    return orderable(max(1.0, min(eoq, daily * 90)), now.item.pack_size, now.item.min_order)
+    return orderable(max(1.0, min(eoq, daily * MAX_ORDER_DAYS)), now.item.pack_size, now.item.min_order)
 
 
 def protection_days(now: Situation, review_days: int) -> int:
