@@ -47,7 +47,7 @@ class LoadTests(Base):
         self.assertEqual(dbm.get_items(self.db), [])
 
     def test_sales_for_unknown_sku_rejected(self):
-        with self.assertRaisesRegex(dbm.DataError, "FOREIGN KEY"):
+        with self.assertRaisesRegex(dbm.DataError, "not in items.csv"):
             self.load("sales", "date,sku,units,in_stock\n2024-01-01,GHOST,1,1\n")
 
     def test_duplicate_day_negative_units_and_bad_date_rejected(self):
@@ -114,6 +114,35 @@ class FileFormatTests(Base):
     def test_file_with_only_a_header_rejected(self):
         with self.assertRaisesRegex(dbm.DataError, "no rows"):
             self.load("items", ITEMS)
+
+
+class PlainMessageTests(Base):
+    def test_every_rule_is_explained(self):
+        self.load("items", ITEMS + "A,S,1,2,5,1,1\n")
+        items = {
+            "A,S,1,2,5,1,1": "listed twice",
+            "B,S,0,2,5,1,1": "unit_cost must be above zero",
+            "B,S,3,2,5,1,1": "unit_price is below unit_cost",
+            "B,S,1,2,-5,1,1": "order_cost cannot be negative",
+            "B,S,1,2,5,0,1": "pack_size must be at least 1",
+            "B,S,1,2,5,1,0": "min_order must be at least 1",
+            "B,S,1,2,5,1.5,1": "pack_size: '1.5' is not a whole number",
+            "B,S,1,2,5,1": "min_order is missing",
+        }
+        sales = {
+            "2024-01-01,A,1,1\n2024-01-01,A,1,1": "already has a row for this date",
+            "2024-01-01,A,-1,1": "units cannot be negative",
+            "2024-01-01,A,1,2": "in_stock must be 0 or 1",
+            "31.01.2024,A,1,1": "date: '31.01.2024' is not a date like 2024-01-31",
+        }
+        deliveries = {"S,2024-02-02,2024-02-01": "received is before ordered"}
+        heads = {"items": ITEMS, "sales": "date,sku,units,in_stock\n",
+                 "deliveries": "supplier,ordered,received\n"}
+        for table, cases in (("items", items), ("sales", sales),
+                             ("deliveries", deliveries)):
+            for row, words in cases.items():
+                with self.subTest(row), self.assertRaisesRegex(dbm.DataError, words):
+                    self.load(table, heads[table] + row + "\n")
 
 
 if __name__ == "__main__":

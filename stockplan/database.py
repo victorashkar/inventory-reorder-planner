@@ -37,6 +37,31 @@ class DataError(ValueError):
     """A CSV row that cannot be trusted; the message names the file and line."""
 
 
+# What each database rule means to the person who made the file.
+PLAIN_WORDS = {
+    "FOREIGN KEY": "this sku is not in items.csv",
+    "UNIQUE constraint failed: items": "this sku is listed twice",
+    "UNIQUE constraint failed: sales": "this sku already has a row for this date",
+    "unit_cost > 0": "unit_cost must be above zero",
+    "unit_price >= unit_cost": "unit_price is below unit_cost",
+    "order_cost >= 0": "order_cost cannot be negative",
+    "pack_size >= 1": "pack_size must be at least 1",
+    "min_order >= 1": "min_order must be at least 1",
+    "units >= 0": "units cannot be negative",
+    "in_stock IN": "in_stock must be 0 or 1",
+    "received >= ordered": "received is before ordered",
+}
+
+
+def plain_reason(error: Exception) -> str:
+    """The reason a row was refused, in words that name the column."""
+    text = str(error)
+    for rule, words in PLAIN_WORDS.items():
+        if rule in text:
+            return words
+    return text
+
+
 def connect(path=":memory:") -> sqlite3.Connection:
     db = sqlite3.connect(path)
     db.execute("PRAGMA foreign_keys = ON")
@@ -45,11 +70,24 @@ def connect(path=":memory:") -> sqlite3.Connection:
 
 
 def _day(text: str) -> str:
-    return date.fromisoformat(text.strip()).isoformat()
+    try:
+        return date.fromisoformat(text.strip()).isoformat()
+    except ValueError:
+        raise ValueError(f"{text.strip()!r} is not a date like 2024-01-31") from None
+
+
+def _whole(text: str) -> int:
+    try:
+        return int(text)
+    except ValueError:
+        raise ValueError(f"{text.strip()!r} is not a whole number") from None
 
 
 def _number(text: str) -> float:
-    value = float(text)
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
     if not math.isfinite(value):
         raise ValueError(f"{text.strip()!r} is not a usable number")
     return value
@@ -64,9 +102,9 @@ def _name(text: str) -> str:
 # For each table: the CSV columns in order, and how to convert each one.
 COLUMNS = {
     "items": {"sku": _name, "supplier": _name, "unit_cost": _number,
-              "unit_price": _number, "order_cost": _number, "pack_size": int,
-              "min_order": int},
-    "sales": {"date": _day, "sku": _name, "units": int, "in_stock": int},
+              "unit_price": _number, "order_cost": _number, "pack_size": _whole,
+              "min_order": _whole},
+    "sales": {"date": _day, "sku": _name, "units": _whole, "in_stock": _whole},
     "deliveries": {"supplier": _name, "ordered": _day, "received": _day},
 }
 
@@ -85,10 +123,19 @@ def load_csv(db: sqlite3.Connection, table: str, path) -> int:
         if missing:
             raise DataError(f"{path.name}: missing columns {sorted(missing)}")
         for row in reader:
+            where = f"{path.name} line {reader.line_num}"
+            values = []
+            for name, convert in columns.items():
+                if row[name] is None:
+                    raise DataError(f"{where}: {name} is missing")
+                try:
+                    values.append(convert(row[name]))
+                except ValueError as error:
+                    raise DataError(f"{where}, {name}: {error}") from error
             try:
-                db.execute(insert, [convert(row[name]) for name, convert in columns.items()])
-            except (ValueError, TypeError, AttributeError, sqlite3.IntegrityError) as error:
-                raise DataError(f"{path.name} line {reader.line_num}: {error}") from error
+                db.execute(insert, values)
+            except (sqlite3.IntegrityError, OverflowError) as error:
+                raise DataError(f"{where}: {plain_reason(error)}") from error
             count += 1
         if count == 0:
             raise DataError(f"{path.name}: the file has no rows")
