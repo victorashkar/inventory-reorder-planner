@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from statistics import mean, stdev
 
 from stockplan import database as dbm
 from stockplan.synthetic import write_dataset
@@ -74,6 +75,18 @@ class DailySalesTests(Base):
 
     def test_no_sales_at_all(self):
         self.assertEqual(dbm.daily_sales(self.db, "A"), ([], []))
+
+
+class LeadTimeTests(Base):
+    def test_mean_and_sample_std_per_supplier(self):
+        self.load("deliveries", "supplier,ordered,received\n"
+                                "S,2024-01-01,2024-01-05\nS,2024-01-01,2024-01-07\n"
+                                "S,2024-02-27,2024-03-06\nT,2024-01-01,2024-01-10\n")
+        found = dbm.lead_times(self.db)
+        waits = [4, 6, 8]  # the third crosses 29 February
+        self.assertAlmostEqual(found["S"].mean, mean(waits))
+        self.assertAlmostEqual(found["S"].std, stdev(waits))
+        self.assertEqual((found["T"].mean, found["T"].std, found["T"].samples), (9, 0, 1))
 
 
 if __name__ == "__main__":

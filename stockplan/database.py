@@ -1,11 +1,12 @@
 """SQLite storage: schema, CSV loading with checks, and the planning queries."""
 
 import csv
+import math
 import sqlite3
 from datetime import date
 from pathlib import Path
 
-from .models import Item
+from .models import Item, LeadTime
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS items (
@@ -114,3 +115,25 @@ def daily_sales(db: sqlite3.Connection, sku: str) -> tuple[list[int], list[bool]
     """
     rows = db.execute(DAILY_SQL, (sku,)).fetchall()
     return [row[1] for row in rows], [bool(row[2]) for row in rows]
+
+
+# SQLite has no standard deviation function, so use
+# variance = average of squares - square of the average.
+LEAD_TIME_SQL = """
+WITH waits AS (
+    SELECT supplier, julianday(received) - julianday(ordered) AS days
+    FROM deliveries
+)
+SELECT supplier, COUNT(*), AVG(days), AVG(days * days) - AVG(days) * AVG(days)
+FROM waits GROUP BY supplier
+"""
+
+
+def lead_times(db: sqlite3.Connection) -> dict[str, LeadTime]:
+    """Mean and sample standard deviation of delivery days for each supplier."""
+    result = {}
+    for supplier, count, average, variance in db.execute(LEAD_TIME_SQL):
+        # n / (n - 1) turns the population variance into the sample variance.
+        sample = max(0.0, variance) * count / (count - 1) if count > 1 else 0.0
+        result[supplier] = LeadTime(average, math.sqrt(sample), count)
+    return result
