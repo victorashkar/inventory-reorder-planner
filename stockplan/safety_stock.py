@@ -8,6 +8,7 @@ Words used here
 """
 
 import math
+import random
 from statistics import NormalDist
 
 NORMAL = NormalDist()
@@ -63,3 +64,27 @@ def for_fill_rate(spread: float, order_quantity: float, fill_rate: float) -> flo
         else:
             high = middle
     return high * spread
+
+
+def empirical_reorder_point(demand: list[float], lead_days: list[int], review_days: int,
+                            service: float, draws: int = 2000, seed: int = 1) -> float:
+    """Reorder point read from resampled history instead of a bell curve.
+
+    Each draw picks a past delivery time, then a random stretch of past demand
+    that long plus the review period. The answer is the quantile of those totals.
+    Keeping days together preserves weekday patterns and bursts.
+    """
+    check_share(service, "cycle service")
+    if not demand or not lead_days:
+        raise ValueError("needs past demand and past delivery times")
+    running = [0.0]
+    for value in demand:
+        running.append(running[-1] + value)
+    rng = random.Random(seed)
+    totals = []
+    for _ in range(draws):
+        days = min(len(demand), rng.choice(lead_days) + review_days)
+        start = rng.randrange(len(demand) - days + 1)
+        totals.append(running[start + days] - running[start])
+    totals.sort()
+    return totals[min(draws - 1, math.ceil(service * draws) - 1)]

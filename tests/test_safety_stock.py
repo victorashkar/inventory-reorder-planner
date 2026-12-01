@@ -63,5 +63,36 @@ class FillRateTests(unittest.TestCase):
             ss.for_fill_rate(30, 0, 0.95)
 
 
+class EmpiricalTests(unittest.TestCase):
+    def test_constant_demand_and_lead_time(self):
+        self.assertEqual(ss.empirical_reorder_point([3] * 50, [5], 1, 0.95), 18)
+
+    def test_agrees_with_the_formula_when_demand_is_normal(self):
+        rng = random.Random(3)
+        demand = [rng.gauss(50, 10) for _ in range(4000)]
+        formula = 50 * 9 + ss.for_cycle_service(ss.spread_from_daily(10, 9), 0.95)
+        found = ss.empirical_reorder_point(demand, [8], 1, 0.95, draws=8000)
+        self.assertAlmostEqual(found / formula, 1, delta=0.02)
+
+    def test_rare_big_orders_are_seen(self):
+        # One day in ten sells 40. Two such days never fall in a 5-day window, so
+        # the true answer is 40.
+        demand = ([0] * 9 + [40]) * 30
+        self.assertEqual(ss.empirical_reorder_point(demand, [4], 1, 0.95), 40)
+
+    def test_period_longer_than_history(self):
+        self.assertEqual(ss.empirical_reorder_point([2] * 5, [30], 1, 0.9), 10)
+
+    def test_same_seed_same_answer(self):
+        rng = random.Random(1)
+        demand = [rng.randrange(20) for _ in range(300)]
+        args = (demand, [3, 5, 9], 1, 0.9)
+        self.assertEqual(ss.empirical_reorder_point(*args), ss.empirical_reorder_point(*args))
+
+    def test_no_history(self):
+        with self.assertRaises(ValueError):
+            ss.empirical_reorder_point([], [3], 1, 0.9)
+
+
 if __name__ == "__main__":
     unittest.main()
