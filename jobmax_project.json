@@ -1,0 +1,13 @@
+{
+  "name": "inventory-reorder-planner",
+  "language": "Python",
+  "tech": ["Python", "SQL", "SQLite", "Demand Forecasting", "Inventory Management", "GitHub Actions"],
+  "targets": ["inventory management", "demand forecasting", "safety stock and reorder points"],
+  "bullets": ["Python tool that forecasts demand, sets safety stock and reorder points, and simulates stockouts per policy"],
+  "summary": {
+    "what": "A Python command line tool that forecasts demand per SKU from a sales CSV, computes safety stock, reorder points and order sizes, and simulates stockouts and cost for six reorder policies. The data is synthetic.",
+    "how": "Sales, items and deliveries are loaded into SQLite with checks. Stockout days are filled in, six forecasting methods are backtested on lead-time totals, the forecast error and lead time spread give the safety stock, and a day-by-day simulator with rolling re-planning compares the policies. 112 unit tests and a benchmark run in CI.",
+    "hardest": "Getting the protection period right. The order of selling, receiving and reviewing decides whether stock must cover lead time or lead time plus review days; a test checks that exactly (L + R) days of demand is enough and one unit less is not.",
+    "say": "I built a tool that turns a sales CSV into reorder points and then replays 180 counted days to test them. On the synthetic data, basing safety stock on measured forecast error reached 92.1% cycle service against a 95% target, compared with 85.6% for a days-of-cover rule, at lower total cost. It also showed me that picking a forecast per SKU was no better than simple smoothing, 17.4% versus 17.1% error."
+  }
+}
