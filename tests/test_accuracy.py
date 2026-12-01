@@ -64,5 +64,27 @@ class ChooseTests(unittest.TestCase):
         self.assertAlmostEqual(score.rmse, 2)  # daily std 1, times sqrt(4)
 
 
+class TrackingSignalTests(unittest.TestCase):
+    def test_always_too_high_reaches_the_number_of_tests(self):
+        score = backtest(lambda past, n: [6] * n, [5] * 250, 10, tests=12)
+        self.assertAlmostEqual(score.mae, 10)
+        self.assertAlmostEqual(score.tracking_signal, 12)
+
+    def test_always_too_low_is_negative(self):
+        score = backtest(lambda past, n: [4] * n, [5] * 250, 10, tests=12)
+        self.assertAlmostEqual(score.tracking_signal, -12)
+
+    def test_errors_that_cancel_out_give_zero(self):
+        # Origins are 10 days apart, so the forecast is 10 too high, then 10 too low.
+        def swinging(past, horizon):
+            return [6 if len(past) // 10 % 2 else 4] * horizon
+        score = backtest(swinging, [5] * 250, 10, tests=12)
+        self.assertEqual((score.tests, score.mae), (12, 10))
+        self.assertAlmostEqual(score.tracking_signal, 0)
+
+    def test_perfect_forecast_is_zero(self):
+        self.assertEqual(backtest(moving_average, [5] * 150, 7).tracking_signal, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
