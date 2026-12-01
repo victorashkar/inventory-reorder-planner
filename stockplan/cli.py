@@ -102,8 +102,9 @@ def cmd_simulate(args):
     for policy in POLICIES:
         total = combine([
             replay(Situation(now.item, now.demand[:-args.days], now.lead, now.lead_days,
-                             now.service), now.demand[-args.days:], policy, seed)
-            for now in cases for seed in range(args.repeats)])
+                             now.service), now.demand[-args.days:], policy,
+                   range(args.repeats))
+            for now in cases])
         rows.append([policy, total.fill_rate * 100, total.cycle_service * 100,
                      total.stockout_days / args.repeats, total.holding_cost / args.repeats,
                      total.order_cost / args.repeats, total.lost_margin / args.repeats,

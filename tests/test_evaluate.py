@@ -24,9 +24,15 @@ class ReplayTests(unittest.TestCase):
 
     def test_same_seed_repeats_and_other_seed_differs(self):
         now, future = situation(noisy()), noisy(5, 150)
-        first = evaluate.replay(now, future, "forecast_error", seed=1)
-        self.assertEqual(first, evaluate.replay(now, future, "forecast_error", seed=1))
-        self.assertNotEqual(first, evaluate.replay(now, future, "forecast_error", seed=2))
+        first = evaluate.replay(now, future, "forecast_error", seeds=[1])
+        self.assertEqual(first, evaluate.replay(now, future, "forecast_error", seeds=[1]))
+        self.assertNotEqual(first, evaluate.replay(now, future, "forecast_error", seeds=[2]))
+
+    def test_several_seeds_equal_the_sum_of_single_runs(self):
+        now, future = situation(noisy()), noisy(5, 150)
+        both = evaluate.replay(now, future, "fill_rate", seeds=[1, 2])
+        parts = [evaluate.replay(now, future, "fill_rate", seeds=[k]) for k in (1, 2)]
+        self.assertEqual(both, evaluate.combine(parts))
 
     def test_replanning_follows_a_demand_jump(self):
         rng = random.Random(4)
