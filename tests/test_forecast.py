@@ -37,5 +37,27 @@ class SmoothingTests(unittest.TestCase):
         self.assertEqual(fc.exponential_smoothing([], 2), [0, 0])
 
 
+class WeekdayTests(unittest.TestCase):
+    WEEK = [1, 2, 3, 4, 5, 6, 7]
+
+    def test_factors_average_to_one(self):
+        self.assertAlmostEqual(sum(fc.weekday_factors(self.WEEK * 20)), 7)
+
+    def test_pattern_continues_from_the_middle_of_a_week(self):
+        history = self.WEEK * 20 + [1, 2, 3]
+        predicted = fc.weekday_smoothing(history, 5)
+        for value, expected in zip(predicted, [4, 5, 6, 7, 1]):
+            self.assertAlmostEqual(value, expected, delta=0.1)
+
+    def test_weekday_that_never_sells_stays_zero(self):
+        predicted = fc.weekday_smoothing([0, 5, 5, 5, 5, 5, 5] * 20, 7)
+        self.assertEqual(predicted[0], 0)
+        self.assertGreater(predicted[1], 4)
+
+    def test_short_or_empty_history_has_no_pattern(self):
+        self.assertEqual(fc.weekday_factors([3, 4]), [1.0] * 7)
+        self.assertEqual(fc.weekday_smoothing([], 2), [0, 0])
+
+
 if __name__ == "__main__":
     unittest.main()
