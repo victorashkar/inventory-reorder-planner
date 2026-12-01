@@ -11,11 +11,12 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.9", "3.13"]
+    # setup-python has no 3.9 build for Ubuntu 26.04, so use the official images.
+    container: python:${{ matrix.python-version }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
+      - name: Show Python version
+        run: python --version
       - name: Build and install
         run: pip install .
       - name: Run tests
