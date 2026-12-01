@@ -37,9 +37,14 @@ def _order_size(now: Situation, daily: float) -> int:
     return orderable(max(1.0, min(eoq, daily * 90)), now.item.pack_size, now.item.min_order)
 
 
+def protection_days(now: Situation, review_days: int) -> int:
+    """Whole days one order has to cover: until the order after it can arrive."""
+    return max(1, round(now.lead.mean + review_days))
+
+
 def _forecast_error_basis(now: Situation, review_days: int):
     """Best forecast over the protection period, and the spread around it."""
-    period = max(1, round(now.lead.mean + review_days))
+    period = protection_days(now, review_days)
     method, score = choose_method(METHODS, now.demand, period)
     expected = sum(METHODS[method](now.demand, period))
     daily = expected / period

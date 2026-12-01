@@ -55,6 +55,13 @@ def backtest(method, demand: list[float], horizon: int, tests: int = 12) -> Scor
     )
 
 
+def compare_methods(methods: dict, demand: list[float], horizon: int) -> dict[str, Score]:
+    """Backtest every method on the same days. Empty if the history is too short."""
+    if not backtest_origins(len(demand), horizon):
+        return {}
+    return {name: backtest(method, demand, horizon) for name, method in methods.items()}
+
+
 def choose_method(methods: dict, demand: list[float], horizon: int) -> tuple[str, Score]:
     """The method with the smallest backtest RMSE.
 
@@ -62,11 +69,11 @@ def choose_method(methods: dict, demand: list[float], horizon: int) -> tuple[str
     With too little history to test, fall back to the moving average and take
     the spread of daily demand as the error: std * sqrt(horizon).
     """
-    if not backtest_origins(len(demand), horizon):
+    scores = compare_methods(methods, demand, horizon)
+    if not scores:
         average = sum(demand) / len(demand) if demand else 0.0
         variance = sum((d - average) ** 2 for d in demand) / max(1, len(demand))
         spread = math.sqrt(variance * horizon)
         return "moving_average", Score(spread, math.inf, 0.0, 0.0, math.inf, 0)
-    scores = {name: backtest(method, demand, horizon) for name, method in methods.items()}
     best = min(scores, key=lambda name: scores[name].rmse)
     return best, scores[best]

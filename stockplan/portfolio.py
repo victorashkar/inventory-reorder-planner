@@ -31,6 +31,13 @@ def situations(db: sqlite3.Connection, settings: Settings) -> list[Situation]:
     return result
 
 
+def find(cases: list[Situation], sku: str) -> Situation:
+    for now in cases:
+        if now.item.sku == sku:
+            return now
+    raise ValueError(f"there is no item {sku!r}")
+
+
 def split_for_replay(cases: list[Situation], days: int) -> list[tuple[Situation, list[float]]]:
     """Hide the last `days` days of each item that still has four weeks before them.
 

@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from stockplan.cli import main
+from stockplan.forecast import METHODS
 from stockplan.planner import POLICIES
 
 
@@ -88,6 +89,34 @@ class LaterLaunchTests(unittest.TestCase):
             self.assertIn(" 10.0 ", line)
             code, out, _ = call("simulate", "--db", db, "--days", 120, "--repeats", 1)
             self.assertEqual(code, 0)
+
+
+class ForecastsTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.db = Path(cls.temp.name) / "stock.db"
+        call("generate", cls.temp.name, "--skus", 5, "--days", 400)
+        call("load", cls.temp.name, "--db", cls.db)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_lists_every_method_best_first(self):
+        code, out, _ = call("forecasts", "SKU004", "--db", self.db)
+        self.assertEqual(code, 0)
+        rows = out.splitlines()[3:]
+        self.assertEqual({row.split()[0] for row in rows}, set(METHODS))
+        errors = [float(row.split()[1]) for row in rows]
+        self.assertEqual(errors, sorted(errors))
+        self.assertIn("chosen", rows[0])
+        self.assertNotIn("chosen", "".join(rows[1:]))
+
+    def test_unknown_sku(self):
+        code, _, err = call("forecasts", "GHOST", "--db", self.db)
+        self.assertEqual(code, 1)
+        self.assertIn("no item 'GHOST'", err)
 
 
 if __name__ == "__main__":

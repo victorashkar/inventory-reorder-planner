@@ -6,10 +6,12 @@ from dataclasses import replace
 from pathlib import Path
 
 from . import database as dbm
+from .accuracy import choose_method, compare_methods
 from .classify import abc_classes, demand_pattern, xyz_class
 from .evaluate import combine, replay
-from .planner import POLICIES
-from .portfolio import cleaned_demand, situations, split_for_replay
+from .forecast import METHODS
+from .planner import POLICIES, protection_days
+from .portfolio import cleaned_demand, find, situations, split_for_replay
 from .settings import load as load_settings
 from .synthetic import write_dataset
 
@@ -82,6 +84,26 @@ def cmd_plan(args):
                  "safety stock", "reorder at", "order"], rows)
 
 
+def cmd_forecasts(args):
+    db = open_database(args)
+    now = find(read_situations(db, args), args.sku)
+    db.close()
+    period = protection_days(now, review_days=1)
+    scores = compare_methods(METHODS, now.demand, period)
+    if not scores:
+        raise ValueError(f"{now.item.sku} has {len(now.demand)} days of history, "
+                         f"too few to test forecasts of {period} days")
+    best, _ = choose_method(METHODS, now.demand, period)
+    naive = scores["last_week"].mae
+    pattern = demand_pattern(now.demand)
+    print(f"{now.item.sku}: {pattern.name} demand, a sale every {pattern.interval:.1f} days. "
+          f"Errors in units over {period} days.")
+    print_table(["method", "rmse", "mae", "mae / last week", "bias %", "tracking", ""],
+                [[name, score.rmse, score.mae, f"{score.mae / naive:.2f}" if naive else "-",
+                  score.bias * 100, score.tracking_signal, "chosen" if name == best else ""]
+                 for name, score in sorted(scores.items(), key=lambda pair: pair[1].rmse)])
+
+
 def cmd_simulate(args):
     db = open_database(args)
     cases = read_situations(db, args)
@@ -121,6 +143,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = add("plan", cmd_plan, "safety stock, reorder point and order size per SKU")
     sub.add_argument("--policy", choices=POLICIES, default="forecast_error")
     sub.add_argument("--service", type=float, help="target such as 0.95 for all SKUs")
+    sub = add("forecasts", cmd_forecasts, "compare every forecast method for one SKU")
+    sub.add_argument("sku")
+    sub.set_defaults(service=None)
     sub = add("simulate", cmd_simulate, "replay recent demand under every policy")
     sub.add_argument("--days", type=int, default=240, help="length of the replay")
     sub.add_argument("--repeats", type=int, default=3, help="random delivery draws")
