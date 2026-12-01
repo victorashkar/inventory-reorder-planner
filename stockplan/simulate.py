@@ -1,0 +1,105 @@
+"""Day-by-day stock simulation.
+
+What happens each day, in this order:
+  1. customers buy; what is not on the shelf is lost (or owed, with backorders)
+  2. deliveries due today are received and can be sold from tomorrow
+  3. if today is a review day, the rule sees the stock position and may order
+
+Stock position = on hand + on order - owed to customers. An order placed on day
+d with lead time L is received on day d + L, so it must last through L more days
+of sales. With R days between reviews that makes a protection period of L + R.
+"""
+
+from dataclasses import dataclass
+
+from .models import Item
+
+
+@dataclass(frozen=True)
+class Result:
+    days: int
+    demanded: float
+    short: float            # units wanted but not on the shelf
+    stockout_days: int      # days on which at least one unit was short
+    cycles: int             # deliveries received
+    clean_cycles: int       # cycles that ended without any shortage
+    orders: int
+    average_on_hand: float
+    holding_cost: float
+    order_cost: float
+    lost_margin: float
+
+    @property
+    def fill_rate(self) -> float:
+        return 1 - self.short / self.demanded if self.demanded else 1.0
+
+    @property
+    def cycle_service(self) -> float:
+        return self.clean_cycles / self.cycles if self.cycles else 1.0
+
+    @property
+    def total_cost(self) -> float:
+        return self.holding_cost + self.order_cost + self.lost_margin
+
+
+def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_stock: float,
+             holding_rate: float = 0.25, backorders: bool = False, warmup: int = 0) -> Result:
+    """Run one item through `demand`.
+
+    rule_for(day)      returns the reorder rule in force that day
+    draw_lead_time()   returns the delivery time of the next order, in days
+    warmup             first days that are simulated but not counted
+    """
+    on_hand, owed, on_order = float(start_stock), 0.0, 0.0
+    arriving = {}  # day -> units due
+    demanded = short = on_hand_sum = 0.0
+    stockout_days = cycles = clean_cycles = orders = 0
+    cycle_is_clean = True
+
+    for day, wanted in enumerate(demand):
+        counted = day >= warmup
+        # 1. sell
+        sold = min(on_hand, wanted)
+        missing = wanted - sold
+        on_hand -= sold
+        if backorders:
+            owed += missing
+        if missing > 0:
+            cycle_is_clean = False
+        if counted:
+            demanded += wanted
+            short += missing
+            stockout_days += missing > 0
+            on_hand_sum += on_hand
+
+        # 2. receive
+        received = arriving.pop(day, 0)
+        if received:
+            on_order -= received
+            pay_back = min(owed, received)
+            owed -= pay_back
+            on_hand += received - pay_back
+            if counted:
+                cycles += 1
+                clean_cycles += cycle_is_clean
+            cycle_is_clean = True
+
+        # 3. review and order
+        rule = rule_for(day)
+        if day % rule.review_days == 0:
+            quantity = rule.order(on_hand + on_order - owed, item.pack_size, item.min_order)
+            if quantity:
+                due = day + max(1, draw_lead_time())
+                arriving[due] = arriving.get(due, 0) + quantity
+                on_order += quantity
+                orders += counted
+
+    days = max(0, len(demand) - warmup)
+    return Result(
+        days=days, demanded=demanded, short=short, stockout_days=stockout_days,
+        cycles=cycles, clean_cycles=clean_cycles, orders=orders,
+        average_on_hand=on_hand_sum / days if days else 0.0,
+        holding_cost=on_hand_sum * item.unit_cost * holding_rate / 365,
+        order_cost=orders * item.order_cost,
+        lost_margin=0.0 if backorders else short * item.unit_margin,
+    )
