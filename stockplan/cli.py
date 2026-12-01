@@ -77,14 +77,12 @@ def cmd_plan(args):
     rows = []
     for now in read_situations(db, args):
         plan = POLICIES[args.policy](now)
-        fixed = hasattr(plan.rule, "quantity")
         rows.append([now.item.sku, plan.method, f"{now.service:.0%}", plan.daily_demand,
                      now.lead.mean, plan.safety_stock,
-                     plan.rule.reorder_point if fixed else "-",
-                     str(plan.rule.quantity) if fixed else f"up to {plan.rule.target:.0f}"])
+                     plan.rule.level, plan.rule.order_words])
     db.close()
     print_table(["sku", "forecast", "service", "per day", "lead days",
-                 "safety stock", "reorder at", "order"], rows)
+                 "safety stock", "level", "order"], rows)
 
 
 def cmd_explain(args):

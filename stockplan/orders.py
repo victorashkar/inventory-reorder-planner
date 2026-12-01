@@ -45,9 +45,7 @@ def propose(item: Item, plan: Plan, lead_days: float, on_hand: int, on_order: in
     "late" only means: what is on hand and on order together lasts less than one
     lead time.
     """
-    level = getattr(plan.rule, "reorder_point", None)
-    if level is None:
-        level = plan.rule.target
+    level = plan.rule.level
     position = on_hand + on_order
     daily = plan.daily_demand
     quantity = plan.rule.order(position, item.pack_size, item.min_order)

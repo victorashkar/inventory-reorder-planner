@@ -55,7 +55,7 @@ def _safety_steps(now: Situation, plan: Plan, policy: str) -> list[Step]:
         return [Step("Safety stock", f"7 days x {plan.daily_demand:.2f} (rule of thumb)", safety)]
     if policy == "resampled":
         return [Step("Safety stock", f"{now.service:.0%} of resampled past periods needed at "
-                     f"most {plan.rule.reorder_point:.1f}; minus expected demand, "
+                     f"most {plan.rule.level:.1f}; minus expected demand, "
                      "not below 0", safety)]
     late = plan.daily_demand * now.lead.std
     steps = [
@@ -91,8 +91,8 @@ def _order_steps(now: Situation, plan: Plan, policy: str) -> list[Step]:
     item, rule = now.item, plan.rule
     level = f"{plan.expected:.1f} + {plan.safety_stock:.1f}"
     if not isinstance(rule, FixedQuantity):
-        return [Step("Order up to", level, f"{rule.target:.1f}")]
-    steps = [Step("Reorder point", level, f"{rule.reorder_point:.1f}")]
+        return [Step("Order up to", level, f"{rule.level:.1f}")]
+    steps = [Step("Reorder point", level, f"{rule.level:.1f}")]
     rounding = f"rounded up to packs of {item.pack_size}, at least {item.min_order}"
     if policy == "days_of_cover":
         return steps + [Step("Order size", f"30 days of demand, {rounding}", f"{rule.quantity}")]

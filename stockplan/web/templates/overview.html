@@ -11,7 +11,7 @@
   <caption>Classes: A, B, C by revenue; X, Y, Z by how much weekly demand varies.</caption>
   <thead><tr><th>Item</th><th>Class</th><th>Demand pattern</th><th>Forecast</th>
     <th class="n">Service target</th><th class="n">Units a day</th><th class="n">Lead time, days</th>
-    <th class="n">Safety stock</th><th class="n">Reorder at</th><th class="n">Order</th></tr></thead>
+    <th class="n">Safety stock</th><th class="n">Reorder level</th><th class="n">Order</th></tr></thead>
   <tbody>
   {% for row in rows %}
   <tr><th scope="row"><a href="{{ url_for('pages.item', sku=row.now.item.sku) }}">{{ row.now.item.sku }}</a></th>
@@ -21,9 +21,8 @@
     <td class="n">{{ row.now.lead.mean|number }}</td>
     <td class="n">{{ row.plan.safety_stock|number }}</td>
     {% if row.plan.method == "none" %}<td class="n">-</td><td class="n">never</td>
-    {% elif row.plan.rule.quantity %}<td class="n">{{ row.plan.rule.reorder_point|number }}</td>
-    <td class="n">{{ row.plan.rule.quantity }}</td>
-    {% else %}<td class="n">weekly</td><td class="n">up to {{ row.plan.rule.target|number }}</td>{% endif %}
+    {% else %}<td class="n">{{ row.plan.rule.level|number }}</td>
+    <td class="n">{{ row.plan.rule.order_words }}</td>{% endif %}
   </tr>
   {% endfor %}
   </tbody>

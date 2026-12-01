@@ -92,9 +92,8 @@ class PlanStepsTests(unittest.TestCase):
         for name in ("demand_spread", "forecast_error", "fill_rate", "cost_balance",
                      "weekly_review"):
             plan = POLICIES[name](now)
-            level = getattr(plan.rule, "reorder_point", None) or plan.rule.target
             with self.subTest(name):
-                self.assertAlmostEqual(plan.expected + plan.safety_stock, level)
+                self.assertAlmostEqual(plan.expected + plan.safety_stock, plan.rule.level)
                 self.assertAlmostEqual(plan.spread**2 - plan.demand_error**2,
                                        (plan.daily_demand * now.lead.std) ** 2)
 

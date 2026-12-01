@@ -29,6 +29,15 @@ class FixedQuantity:
     quantity: int
     review_days: int = 1
 
+    @property
+    def level(self) -> float:
+        """The stock position at which this rule acts."""
+        return self.reorder_point
+
+    @property
+    def order_words(self) -> str:
+        return str(self.quantity)
+
     def order(self, position: float, pack_size: int = 1, min_order: int = 1) -> int:
         if position > self.reorder_point:
             return 0
@@ -43,6 +52,14 @@ class OrderUpTo:
 
     target: float
     review_days: int
+
+    @property
+    def level(self) -> float:
+        return self.target
+
+    @property
+    def order_words(self) -> str:
+        return f"up to {self.target:.0f}"
 
     def order(self, position: float, pack_size: int = 1, min_order: int = 1) -> int:
         return orderable(self.target - position, pack_size, min_order)
