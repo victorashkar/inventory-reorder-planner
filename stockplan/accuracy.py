@@ -43,3 +43,19 @@ def backtest(method, demand: list[float], horizon: int, tests: int = 12) -> Scor
         bias=sum(errors) / scale,
         tests=len(errors),
     )
+
+
+def choose_method(methods: dict, demand: list[float], horizon: int) -> tuple[str, Score]:
+    """The method with the smallest backtest RMSE.
+
+    RMSE is used because it is the number safety stock is later built from.
+    With too little history to test, fall back to the moving average and take
+    the spread of daily demand as the error: std * sqrt(horizon).
+    """
+    if not backtest_origins(len(demand), horizon):
+        average = sum(demand) / len(demand) if demand else 0.0
+        variance = sum((d - average) ** 2 for d in demand) / max(1, len(demand))
+        return "moving_average", Score(math.sqrt(variance * horizon), math.inf, 0.0, 0)
+    scores = {name: backtest(method, demand, horizon) for name, method in methods.items()}
+    best = min(scores, key=lambda name: scores[name].rmse)
+    return best, scores[best]

@@ -1,7 +1,7 @@
 import unittest
 
-from stockplan.accuracy import backtest, backtest_origins
-from stockplan.forecast import moving_average
+from stockplan.accuracy import backtest, backtest_origins, choose_method
+from stockplan.forecast import METHODS, moving_average
 
 
 class OriginTests(unittest.TestCase):
@@ -44,6 +44,24 @@ class BacktestTests(unittest.TestCase):
     def test_short_history_is_an_error(self):
         with self.assertRaises(ValueError):
             backtest(moving_average, [1] * 20, 7)
+
+
+class ChooseTests(unittest.TestCase):
+    def test_weekday_pattern_picks_a_method_that_knows_weekdays(self):
+        name, score = choose_method(METHODS, [1, 1, 1, 1, 9, 9, 1] * 40 + [1, 1], 4)
+        self.assertIn(name, ("last_week", "weekday_smoothing"))
+        self.assertLess(score.wape, 0.05)
+
+    def test_level_jump_does_not_pick_a_slow_method(self):
+        _, score = choose_method(METHODS, [2] * 150 + [20] * 60, 7)
+        slow = backtest(lambda past, n: [sum(past) / len(past)] * n,
+                        [2] * 150 + [20] * 60, 7)
+        self.assertLess(score.rmse, slow.rmse)
+
+    def test_short_history_falls_back(self):
+        name, score = choose_method(METHODS, [1, 3] * 10, 4)
+        self.assertEqual((name, score.tests), ("moving_average", 0))
+        self.assertAlmostEqual(score.rmse, 2)  # daily std 1, times sqrt(4)
 
 
 if __name__ == "__main__":
