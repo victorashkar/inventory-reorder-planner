@@ -1,12 +1,13 @@
 """One function per page."""
 
-from flask import Blueprint, redirect, render_template, url_for
+from flask import Blueprint, Response, abort, redirect, render_template, request, url_for
 
+from .. import database as dbm
 from .. import settings as st
 from ..classify import abc_classes, demand_pattern, xyz_class
 from ..planner import POLICIES
 from ..portfolio import situations
-from .store import database, has_data, load_sample
+from .store import database, has_data, load_sample, load_uploads
 
 blueprint = Blueprint("pages", __name__)
 
@@ -32,6 +33,33 @@ def overview():
     stock_value = sum(row["plan"].safety_stock * row["now"].item.unit_cost for row in rows)
     return render_template("overview.html", rows=rows, settings=settings,
                            stock_value=stock_value)
+
+
+@blueprint.get("/data")
+def data():
+    return render_template("data.html", tables=dbm.COLUMNS)
+
+
+@blueprint.post("/data")
+def upload():
+    try:
+        counts = load_uploads(request.files)
+    except ValueError as error:
+        return render_template("data.html", tables=dbm.COLUMNS, problem=str(error)), 400
+    return render_template("data.html", tables=dbm.COLUMNS, counts=counts)
+
+
+@blueprint.get("/template/<table>.csv")
+def template(table):
+    if table not in dbm.COLUMNS:
+        abort(404)
+    header = ",".join(dbm.COLUMNS[table]) + "\n"
+    return csv_file(header, f"{table}.csv")
+
+
+def csv_file(text: str, name: str) -> Response:
+    return Response(text, mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename={name}"})
 
 
 @blueprint.post("/sample")

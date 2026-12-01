@@ -46,6 +46,16 @@ def replace_data(folder, source: str) -> dict[str, int]:
     return counts
 
 
+def load_uploads(uploads) -> dict[str, int]:
+    """Load the uploaded files; `uploads` has one file per table, some maybe empty."""
+    with tempfile.TemporaryDirectory() as folder:
+        for table in dbm.COLUMNS:
+            upload = uploads.get(table)
+            if upload and upload.filename:
+                upload.save(Path(folder) / f"{table}.csv")
+        return replace_data(folder, "uploaded files")
+
+
 def load_sample() -> dict[str, int]:
     with tempfile.TemporaryDirectory() as folder:
         write_dataset(Path(folder))

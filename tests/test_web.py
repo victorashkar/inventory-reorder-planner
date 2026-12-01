@@ -1,5 +1,6 @@
 """The web pages, through Flask's test client."""
 
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -93,6 +94,58 @@ class OverviewTests(LoadedApp):
     def test_item_that_never_sold(self):
         self.change("UPDATE sales SET units = 0 WHERE sku = 'SKU002'")
         self.assertIn("never", self.page("/"))
+
+
+class DataPageTests(LoadedApp):
+    ITEMS = "sku,supplier,unit_cost,unit_price,order_cost,pack_size,min_order\nMINE,S,1,2,5,1,1\n"
+    SALES = "date,sku,units,in_stock\n" + "".join(
+        f"2024-01-{day:02d},MINE,{day % 3},1\n" for day in range(1, 31))
+    DELIVERIES = "supplier,ordered,received\nS,2024-01-01,2024-01-05\n"
+
+    def upload(self, **files):
+        return self.client.post("/data", data={
+            table: (io.BytesIO(text.encode()), f"{table}.csv") for table, text in files.items()})
+
+    def test_own_files_replace_the_data_and_keep_the_settings(self):
+        self.change("INSERT INTO settings VALUES ('service_b', '0.9')")
+        answer = self.upload(items=self.ITEMS, sales=self.SALES, deliveries=self.DELIVERIES)
+        self.assertEqual(answer.status_code, 200, answer.text)
+        self.assertIn("30 rows of\n  sales", answer.text)
+        text = self.page("/")
+        self.assertIn("MINE", text)
+        self.assertNotIn("SKU001", text)
+        self.assertIn("Data: uploaded files", text)
+        db = dbm.connect(self.path)
+        self.assertEqual(st.load(db).service_b, 0.9)
+        db.close()
+
+    def test_wrong_files_change_nothing_and_say_why(self):
+        good = {"items": self.ITEMS, "sales": self.SALES, "deliveries": self.DELIVERIES}
+        for change, words in (
+                ({"sales": self.SALES + "2024-02-01,GHOST,1,1\n"}, "sales.csv line 32"),
+                ({"items": "sku\nA\n"}, "missing columns"),
+                ({"deliveries": self.DELIVERIES.replace("S,", "T,")}, "no deliveries recorded"),
+                ({"sales": ""}, "sales.csv: missing columns")):
+            answer = self.upload(**{**good, **change})
+            with self.subTest(words):
+                self.assertEqual(answer.status_code, 400)
+                self.assertIn("Nothing was changed.", answer.text)
+                self.assertIn(words, answer.text)
+        self.assertIn("SKU001", self.page("/"))
+
+    def test_no_file_chosen(self):
+        answer = self.client.post("/data", data={"items": (io.BytesIO(b""), "")})
+        self.assertEqual(answer.status_code, 400)
+        self.assertIn("items.csv: the file is missing", answer.text)
+
+    def test_empty_files_to_fill_in(self):
+        self.assertEqual(self.page("/template/stock.csv"), "sku,on_hand,on_order\n")
+        self.page("/template/secrets.csv", 404)
+
+    def test_too_large(self):
+        answer = self.upload(sales="x" * (21 * 1024 * 1024))
+        self.assertEqual(answer.status_code, 413)
+        self.assertIn("larger than 20 MB", answer.text)
 
 
 if __name__ == "__main__":
