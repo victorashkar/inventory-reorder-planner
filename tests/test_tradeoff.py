@@ -3,7 +3,7 @@ from dataclasses import replace
 
 from stockplan.planner import POLICIES
 from stockplan.safety_stock import normal_loss
-from stockplan.tradeoff import cheapest, exchange_curve
+from stockplan.tradeoff import LEVELS, cheapest, exchange_curve
 from tests.test_planner import ITEM, noisy, situation
 
 
@@ -46,6 +46,10 @@ class ExchangeCurveTests(unittest.TestCase):
         for now in (situation([10] * 400, lead_days=(9, 9)), situation([0] * 400)):
             (point,) = exchange_curve([now], [0.95])
             self.assertEqual((point.stock_value, point.lost_margin), (0, 0))
+
+    def test_default_levels_are_evenly_spaced(self):
+        steps = {round(after - before, 9) for before, after in zip(LEVELS, LEVELS[1:])}
+        self.assertEqual(steps, {0.01})
 
 
 if __name__ == "__main__":

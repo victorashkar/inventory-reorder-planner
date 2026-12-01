@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from .planner import POLICIES, Situation
 from .safety_stock import for_cycle_service, normal_loss
 
-LEVELS = (0.80, 0.85, 0.90, 0.93, 0.95, 0.97, 0.98, 0.99, 0.995)
+LEVELS = tuple(percent / 100 for percent in range(80, 100))  # even steps, so a chart is true
 
 
 @dataclass(frozen=True)

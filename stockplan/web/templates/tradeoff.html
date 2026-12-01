@@ -15,7 +15,6 @@
     <td class="n">{{ point.lost_margin|money }}</td><td class="n">{{ point.cost|money }}</td></tr>
   {% endfor %}</tbody>
 </table></div>
-<p class="note">Every item gets the same service level here, with the forecast_error policy. The levels
-are steps of a list, not evenly spaced. Lost margin is a formula (bell-shaped demand, every missed unit is
+<p class="note">Every item gets the same service level here, with the forecast_error policy. Lost margin is a formula (bell-shaped demand, every missed unit is
 a lost sale), not a measurement; if customers wait or leave for good, the real cost differs.</p>
 {% endblock %}
