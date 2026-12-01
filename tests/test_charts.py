@@ -52,6 +52,10 @@ class LineChartTests(unittest.TestCase):
         self.assertIn("nothing to draw", line_chart("x", ["a"], [Series("y", [None])]))
         self.assertIn("<path", line_chart("x", ["a"], [Series("y", [3])]))
 
+    def test_value_without_neighbors_is_drawn_as_a_dot(self):
+        text = line_chart("x", list("abc"), [Series("short", [None, 4, None])])
+        self.assertIn('d="M400.0 52.0 h0"', text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -39,10 +39,13 @@ class Scale:
 
 
 def _path(values: list, scale: Scale) -> str:
+    """A zero-length stroke ("h0") makes a value without neighbors visible as a dot."""
     parts, pen_down = [], False
     for index, value in enumerate(values):
         if value is not None:
             parts.append(f"{'L' if pen_down else 'M'}{scale.x(index):.1f} {scale.y(value):.1f}")
+            if not pen_down and (index + 1 == len(values) or values[index + 1] is None):
+                parts.append("h0")
         pen_down = value is not None
     return " ".join(parts)
 

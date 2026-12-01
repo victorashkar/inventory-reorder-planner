@@ -9,11 +9,12 @@ from .. import database as dbm
 from .. import settings as st
 from ..accuracy import compare_methods
 from ..classify import abc_classes, demand_pattern, xyz_class
+from ..evaluate import WARMUP, replay
 from ..explain import METHOD_WORDS, explain
 from ..forecast import METHODS, moving_average
 from ..orders import STATUS, write_csv
 from ..planner import POLICIES, POLICY_WORDS, protection_days
-from ..portfolio import ItemNotFound, find, proposals, situations
+from ..portfolio import ItemNotFound, find, proposals, situations, split_for_replay
 from .charts import Series, line_chart
 from .store import database, has_data, load_sample, load_uploads
 
@@ -100,6 +101,48 @@ def orders_csv():
     out = io.StringIO()
     write_csv(proposals(database(), st.load(database())), out)
     return csv_file(out.getvalue(), "orders.csv")
+
+
+REPLAY_DRAWS = range(3)  # random delivery draws; the chart shows the first
+
+
+@blueprint.get("/replay")
+def replay_page():
+    if not has_data():
+        return redirect(url_for("pages.overview"))
+    settings = st.load(database())
+    cases = situations(database(), settings)
+    sku = request.args.get("sku", cases[0].item.sku)
+    policy = request.args.get("policy", settings.policy)
+    days = whole_number(request.args.get("days", "240"), "days")
+    if policy not in POLICIES:
+        raise ValueError(f"unknown policy {policy!r}")
+    (now, future), = split_for_replay([find(cases, sku)], days)
+    results, trace = {}, []
+    for name in POLICIES:
+        results[name] = replay(now, future, name, REPLAY_DRAWS,
+                               trace=trace if name == policy else None)
+    return render_template("replay.html", cases=cases, sku=sku, policy=policy, days=days,
+                           policies=POLICIES, results=results, draws=len(REPLAY_DRAWS),
+                           counted=days - WARMUP, warmup=WARMUP,
+                           cheapest=min(results, key=lambda name: results[name].total_cost),
+                           chart=stock_chart(dbm.last_day(database()), trace[:days], policy))
+
+
+def stock_chart(last, trace, policy):
+    first = last - timedelta(days=len(trace) - 1)
+    labels = [(first + timedelta(days=k)).isoformat() for k in range(len(trace))]
+    return line_chart(f"Units on hand each evening under {policy}, one draw of delivery times",
+                      labels, [Series("on hand", [day.on_hand for day in trace]),
+                               Series("units short", [day.short or None for day in trace],
+                                      "short")])
+
+
+def whole_number(text: str, name: str) -> int:
+    try:
+        return int(text)
+    except ValueError:
+        raise ValueError(f"{name}: {text!r} is not a whole number") from None
 
 
 def settings_from(form) -> st.Settings:

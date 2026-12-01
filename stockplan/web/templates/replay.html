@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Replay{% endblock %}
+{% block main %}
+<h1>Replay the last {{ days }} days of {{ sku }}</h1>
+<form method="get">
+  <label>Item <select name="sku">{% for now in cases %}
+    <option {{ "selected" if now.item.sku == sku }}>{{ now.item.sku }}</option>{% endfor %}</select></label>
+  <label>Policy in the chart <select name="policy">{% for name in policies %}
+    <option {{ "selected" if name == policy }}>{{ name }}</option>{% endfor %}</select></label>
+  <label>Days to replay <input name="days" inputmode="numeric" size="5" value="{{ days }}"></label>
+  <button>Replay</button>
+</form>
+<p class="note">Each policy plans with what was known at the start and again every 28 days.
+The first {{ warmup }} days are run but not counted, so the table is about {{ counted }} days, averaged
+over {{ draws }} random draws of delivery times. Unmet demand is lost.</p>
+{{ chart }}
+<div class="scroll"><table>
+  <caption>Lowest total cost: {{ cheapest }}</caption>
+  <thead><tr><th>Policy</th><th class="n">Fill rate</th><th class="n">Cycles without stockout</th>
+    <th class="n">Days short</th><th class="n">Average stock</th><th class="n">Holding cost</th>
+    <th class="n">Ordering cost</th><th class="n">Lost margin</th><th class="n">Total cost</th></tr></thead>
+  <tbody>{% for name, r in results.items() %}
+  <tr><th scope="row">{{ name }}</th><td class="n">{{ r.fill_rate|percent }}</td>
+    <td class="n">{{ r.cycle_service|percent }}</td>
+    <td class="n">{{ (r.stockout_days / draws)|number }}</td>
+    <td class="n">{{ r.average_on_hand|number }}</td>
+    <td class="n">{{ (r.holding_cost / draws)|money }}</td>
+    <td class="n">{{ (r.order_cost / draws)|money }}</td>
+    <td class="n">{{ (r.lost_margin / draws)|money }}</td>
+    <td class="n">{{ (r.total_cost / draws)|money }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="note">One item over a few months is a small sample: a policy that looks cheapest here
+may have been lucky. The benchmark compares the policies over many items.</p>
+{% endblock %}

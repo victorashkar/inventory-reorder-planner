@@ -8,8 +8,11 @@ from .planner import POLICIES, Situation
 from .simulate import Result, simulate
 
 
+WARMUP = 60  # days run first and not counted, so that the starting stock does not matter
+
+
 def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
-           replan_days: int = 28, warmup: int = 60, trace=None) -> Result:
+           replan_days: int = 28, warmup: int = WARMUP, trace=None) -> Result:
     """Run one policy over `future`, re-planning as new demand becomes known.
 
     The plan is remade every `replan_days` days using only demand up to the day
@@ -19,6 +22,9 @@ def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
     `trace` receives the days of every seed, one after the other.
     Every policy starts with the same stock: lead time plus two weeks of demand.
     """
+    if len(future) <= warmup:
+        raise ValueError(f"the replay must be longer than the {warmup} days that are run "
+                         "first and not counted")
     rules = []
     for first in range(0, len(future), replan_days):
         known = replace(now, demand=now.demand + future[:first])

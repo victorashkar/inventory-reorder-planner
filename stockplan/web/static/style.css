@@ -49,7 +49,7 @@ svg path { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .series1 { stroke: var(--series1); }
 .series2 { stroke: var(--series2); stroke-dasharray: 5 3; }
 .quiet { stroke: var(--quiet); opacity: .6; }
-.short { stroke: var(--short); stroke-linecap: round; }
+svg path.short { stroke: var(--short); stroke-linecap: round; stroke-width: 6; }
 .grid { stroke: var(--line); }
 .level { stroke: var(--ink); stroke-dasharray: 2 4; }
 .hover { fill: transparent; }

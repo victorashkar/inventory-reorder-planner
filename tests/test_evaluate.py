@@ -55,6 +55,10 @@ class ReplayTests(unittest.TestCase):
         self.assertAlmostEqual(evaluate.combine([one, one]).average_on_hand,
                                one.average_on_hand)
 
+    def test_replay_that_only_warms_up_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "not counted"):
+            evaluate.replay(situation(noisy()), noisy(5, 60), "forecast_error")
+
 
 if __name__ == "__main__":
     unittest.main()

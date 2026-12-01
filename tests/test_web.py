@@ -10,9 +10,10 @@ from pathlib import Path
 from stockplan import database as dbm
 from stockplan import settings as st
 from stockplan.cli import main
+from stockplan.evaluate import replay
 from stockplan.explain import METHOD_WORDS
 from stockplan.planner import POLICIES
-from stockplan.portfolio import find, situations
+from stockplan.portfolio import find, situations, split_for_replay
 from stockplan.synthetic import write_dataset
 
 try:
@@ -251,6 +252,27 @@ class OrdersPageTests(LoadedApp):
         self.change("DELETE FROM stock")
         self.assertIn("load a stock.csv", self.page("/orders", 400))
         self.page("/orders.csv", 400)
+
+
+class ReplayPageTests(LoadedApp):
+    def test_compares_every_policy_with_the_numbers_of_the_simulator(self):
+        db = dbm.connect(self.path)
+        (now, future), = split_for_replay([find(situations(db, st.Settings()), "SKU002")], 120)
+        db.close()
+        text = self.page("/replay?sku=SKU002&days=120&policy=resampled")
+        for policy in POLICIES:
+            result = replay(now, future, policy, range(3))
+            with self.subTest(policy):
+                self.assertIn(f'{result.total_cost / 3:,.2f}</td>', text)
+        self.assertIn("under resampled", text)
+        self.assertIn("<title>2025-02-03: on hand", text)
+
+    def test_wrong_input_is_a_clear_message(self):
+        for query, words in (("days=ten", "not a whole number"), ("days=60", "must be longer"),
+                             ("days=390", "four weeks of history"), ("days=0", "at least one"),
+                             ("sku=GHOST", "no item"), ("policy=magic", "unknown policy")):
+            with self.subTest(query):
+                self.assertIn(words, self.page(f"/replay?{query}", 400))
 
 
 if __name__ == "__main__":
