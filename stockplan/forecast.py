@@ -103,3 +103,36 @@ def damped_trend(history: list[float], horizon: int, beta: float = 0.02,
         total += fade
         result.append(max(0.0, level + slope * total))
     return result
+
+
+def intermittent(history: list[float], horizon: int, alpha: float = 0.1) -> list[float]:
+    """Croston's method with the Syntetos-Boylan correction, for rare demand.
+
+    Smooths two things separately: how big a sale is when there is one, and how
+    many days pass between sales. Demand per day is size / gap; the factor
+    (1 - alpha / 2) removes the known upward bias of that ratio.
+    """
+    size = gap = None
+    days_since = 0
+    for value in history:
+        days_since += 1
+        if value > 0:
+            if size is None:
+                size, gap = float(value), float(days_since)
+            else:
+                size += alpha * (value - size)
+                gap += alpha * (days_since - gap)
+            days_since = 0
+    if size is None:
+        return [0.0] * horizon
+    return [(1 - alpha / 2) * size / gap] * horizon
+
+
+METHODS = {
+    "moving_average": moving_average,
+    "last_week": last_week,
+    "smoothing": exponential_smoothing,
+    "weekday_smoothing": weekday_smoothing,
+    "damped_trend": damped_trend,
+    "intermittent": intermittent,
+}

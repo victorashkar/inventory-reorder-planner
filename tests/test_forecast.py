@@ -74,5 +74,28 @@ class TrendTests(unittest.TestCase):
         self.assertGreaterEqual(min(predicted), 0)
 
 
+class IntermittentTests(unittest.TestCase):
+    def test_regular_bursts(self):
+        # 10 units every 5 days is 2 a day, times the 0.95 correction.
+        self.assertAlmostEqual(fc.intermittent([0, 0, 0, 0, 10] * 30, 1)[0], 1.9)
+
+    def test_trailing_zeros_do_not_change_the_forecast(self):
+        history = [0, 0, 6] * 20
+        self.assertEqual(fc.intermittent(history, 1), fc.intermittent(history + [0] * 5, 1))
+
+    def test_item_that_never_sold(self):
+        self.assertEqual(fc.intermittent([0] * 50, 3), [0, 0, 0])
+
+
+class ContractTests(unittest.TestCase):
+    def test_every_method_returns_the_horizon_and_no_negatives(self):
+        for name, method in fc.METHODS.items():
+            for history in ([], [3], [0] * 40, [1, 5, 0] * 50):
+                with self.subTest(name, size=len(history)):
+                    predicted = method(history, 11)
+                    self.assertEqual(len(predicted), 11)
+                    self.assertGreaterEqual(min(predicted), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
