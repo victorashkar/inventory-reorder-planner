@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block main %}
+<h1>Settings</h1>
+{% if problem %}<p class="error" role="alert">Nothing was changed. {{ problem }}</p>{% endif %}
+<form method="post">
+  <h2>Reorder policy</h2>
+  {% for name, text in words.items() %}
+  <label><input type="radio" name="policy" value="{{ name }}"
+    {{ "checked" if name == settings.policy }}> {{ name }}
+    <span class="note">{{ text }}</span></label>
+  {% endfor %}
+  <h2>Service target, percent</h2>
+  <p class="note">Class A items make the first 80% of revenue, B the next 15%, C the rest.
+  cost_balance does not use these targets and days_of_cover has none.</p>
+  {% for name, text in (("service_a", "Class A"), ("service_b", "Class B"), ("service_c", "Class C")) %}
+  <label>{{ text }} <input name="{{ name }}" inputmode="decimal" size="6"
+    value="{{ "%g"|format(settings[name] * 100) }}"></label>
+  {% endfor %}
+  <h2>Holding cost, percent of stock value a year</h2>
+  <label>Holding rate <input name="holding_rate" inputmode="decimal" size="6"
+    value="{{ "%g"|format(settings.holding_rate * 100) }}"></label>
+  <button>Save and plan again</button>
+</form>
+{% endblock %}

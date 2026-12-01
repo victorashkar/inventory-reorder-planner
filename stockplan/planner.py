@@ -158,6 +158,24 @@ def _skip_unsold(policy):
     return wrapped
 
 
+# When each policy is the right one, in a sentence.
+POLICY_WORDS = {
+    "days_of_cover": "Lead time plus one week of average sales. Easy to explain, but the same "
+                     "cover for steady and erratic items.",
+    "demand_spread": "Textbook formula with the spread of daily demand. For steady items "
+                     "without trend or season.",
+    "forecast_error": "Safety stock from how wrong the best forecast has been. A good default "
+                      "when there are about four months of history or more.",
+    "fill_rate": "Promises a share of units, not of order cycles. Use it when the "
+                 "target is written that way; 95% here is a much weaker promise.",
+    "cost_balance": "Margin and holding cost set the service level of each item. Use it when "
+                    "a lost sale really costs only its margin.",
+    "resampled": "Reads the reorder point from past demand, without a bell curve. For lumpy "
+                 "items; it does not know trends or the time of year.",
+    "weekly_review": "Checked once a week and filled up to a target. For suppliers that take "
+                     "orders on fixed days.",
+}
+
 POLICIES = {
     "days_of_cover": _skip_unsold(days_of_cover),
     "demand_spread": _skip_unsold(demand_spread),

@@ -5,7 +5,7 @@ from flask import Blueprint, Response, abort, redirect, render_template, request
 from .. import database as dbm
 from .. import settings as st
 from ..classify import abc_classes, demand_pattern, xyz_class
-from ..planner import POLICIES
+from ..planner import POLICIES, POLICY_WORDS
 from ..portfolio import situations
 from .store import database, has_data, load_sample, load_uploads
 
@@ -33,6 +33,36 @@ def overview():
     stock_value = sum(row["plan"].safety_stock * row["now"].item.unit_cost for row in rows)
     return render_template("overview.html", rows=rows, settings=settings,
                            stock_value=stock_value)
+
+
+def settings_from(form) -> st.Settings:
+    """Settings typed as percent; a wrong entry raises ValueError with its name."""
+    def share(name):
+        text = form.get(name, "").strip().rstrip("%")
+        try:
+            return float(text) / 100
+        except ValueError:
+            raise ValueError(f"{name.replace('_', ' ')}: {text!r} is not a number") from None
+
+    return st.Settings(form.get("policy", ""),
+                       *(share(name) for name in ("service_a", "service_b", "service_c",
+                                                  "holding_rate")))
+
+
+@blueprint.get("/settings")
+def settings():
+    return render_template("settings.html", settings=st.load(database()), words=POLICY_WORDS)
+
+
+@blueprint.post("/settings")
+def change_settings():
+    try:
+        chosen = settings_from(request.form)
+    except ValueError as error:
+        return render_template("settings.html", settings=st.load(database()),
+                               words=POLICY_WORDS, problem=str(error)), 400
+    st.save(database(), chosen)
+    return redirect(url_for("pages.overview"))
 
 
 @blueprint.get("/data")

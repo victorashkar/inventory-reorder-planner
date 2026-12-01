@@ -7,6 +7,7 @@ from pathlib import Path
 
 from stockplan import database as dbm
 from stockplan import settings as st
+from stockplan.planner import POLICIES
 from stockplan.synthetic import write_dataset
 
 try:
@@ -146,6 +147,42 @@ class DataPageTests(LoadedApp):
         answer = self.upload(sales="x" * (21 * 1024 * 1024))
         self.assertEqual(answer.status_code, 413)
         self.assertIn("larger than 20 MB", answer.text)
+
+
+class SettingsPageTests(LoadedApp):
+    GOOD = {"policy": "demand_spread", "service_a": "99", "service_b": "95%",
+            "service_c": "80.5", "holding_rate": "30"}
+
+    def test_saved_settings_change_the_plan(self):
+        before = self.page("/")
+        self.assertEqual(self.client.post("/settings", data=self.GOOD).status_code, 302)
+        after = self.page("/")
+        self.assertIn("<dd>demand_spread</dd>", after)
+        self.assertIn("80.5%", after + self.page("/settings"))
+        self.assertNotEqual(before, after)
+        self.assertIn('value="80.5"', self.page("/settings"))
+
+    def test_wrong_entries_are_named_and_not_saved(self):
+        for change, words in (({"service_a": "100"}, "service for class A"),
+                              ({"service_b": "0"}, "service for class B"),
+                              ({"service_c": "much"}, "is not a number"),
+                              ({"service_c": ""}, "service c"),
+                              ({"holding_rate": "0"}, "holding rate"),
+                              ({"holding_rate": "nan"}, "holding rate"),
+                              ({"policy": "magic"}, "unknown policy")):
+            answer = self.client.post("/settings", data={**self.GOOD, **change})
+            with self.subTest(change):
+                self.assertEqual(answer.status_code, 400)
+                self.assertIn(words, answer.text)
+        self.assertIn("<dd>forecast_error</dd>", self.page("/"))
+
+    def test_every_policy_is_offered_and_works(self):
+        text = self.page("/settings")
+        for policy in POLICIES:
+            self.assertIn(f'value="{policy}"', text)
+            self.client.post("/settings", data={**self.GOOD, "policy": policy})
+            with self.subTest(policy):
+                self.assertIn(f"<dd>{policy}</dd>", self.page("/"))
 
 
 if __name__ == "__main__":
