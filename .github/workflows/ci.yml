@@ -18,7 +18,7 @@ jobs:
       - name: Show Python version
         run: python --version
       - name: Build and install
-        run: pip install .
+        run: pip install -r requirements.txt .
       - name: Run tests
         run: python -m unittest -v
       - name: Try the whole command line
@@ -28,5 +28,14 @@ jobs:
           stockplan classes
           stockplan plan
           stockplan simulate --repeats 1
+          stockplan orders
+          stockplan forecasts SKU001
+          stockplan explain SKU001
+          stockplan tradeoff
+      - name: Start the web pages and ask for each one
+        run: |
+          cd "$(mktemp -d)"
+          stockplan web --db smoke.db --port 8000 &
+          python "$GITHUB_WORKSPACE/tests/smoke_web.py" http://127.0.0.1:8000
       - name: Quick benchmark
         run: python benchmark.py --quick
