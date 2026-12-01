@@ -35,3 +35,31 @@ def for_cycle_service(spread: float, service: float) -> float:
     """z * spread, where z is the normal quantile of the service level."""
     check_share(service, "cycle service")
     return max(0.0, NORMAL.inv_cdf(service) * spread)
+
+
+def normal_loss(z: float) -> float:
+    """Average shortage, in spreads, when stock is z spreads above the mean."""
+    return NORMAL.pdf(z) - z * (1 - NORMAL.cdf(z))
+
+
+def for_fill_rate(spread: float, order_quantity: float, fill_rate: float) -> float:
+    """Smallest safety stock whose average shortage per cycle is affordable.
+
+    Each cycle sells about one order quantity, so (1 - fill rate) of it may be
+    short. Big orders mean fewer chances to run out, so they need less safety
+    stock; this is what the cycle-service formula ignores.
+    """
+    check_share(fill_rate, "fill rate")
+    if order_quantity <= 0:
+        raise ValueError("order_quantity must be above zero")
+    allowed = (1 - fill_rate) * order_quantity
+    if spread == 0 or spread * normal_loss(0) <= allowed:
+        return 0.0
+    low, high = 0.0, 8.0  # shortage falls as z rises, so search by halving
+    for _ in range(50):
+        middle = (low + high) / 2
+        if spread * normal_loss(middle) > allowed:
+            low = middle
+        else:
+            high = middle
+    return high * spread
