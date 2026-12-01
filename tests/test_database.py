@@ -165,5 +165,24 @@ class StockTests(Base):
                 self.load("stock", "sku,on_hand,on_order\n" + row + "\n")
 
 
+class UnreadableFileTests(Base):
+    def test_missing_file_is_named(self):
+        with self.assertRaisesRegex(dbm.DataError, "items.csv: the file is missing"):
+            dbm.load_folder(self.db, self.folder)
+
+    def test_file_that_is_not_text(self):
+        for content in (b"\xff\xfe\x00items", ITEMS.encode() + b"caf\xe9,S,1,2,5,1,1\n"):
+            (self.folder / "items.csv").write_bytes(content)
+            with self.subTest(content), self.assertRaisesRegex(dbm.DataError, "UTF-8"):
+                dbm.load_csv(self.db, "items", self.folder / "items.csv")
+
+    def test_mistyped_year(self):
+        write_dataset(self.folder, skus=1, days=30)
+        with (self.folder / "sales.csv").open("a") as handle:
+            handle.write("0204-01-31,SKU001,3,1\n")
+        with self.assertRaisesRegex(dbm.DataError, "mistyped"):
+            dbm.load_folder(self.db, self.folder)
+
+
 if __name__ == "__main__":
     unittest.main()

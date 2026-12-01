@@ -124,8 +124,17 @@ COLUMNS = {
 
 def load_csv(db: sqlite3.Connection, table: str, path) -> int:
     """Load one CSV file into a table. Any bad row stops and undoes the load."""
-    columns = COLUMNS[table]
     path = Path(path)
+    try:
+        return _load_rows(db, table, path)
+    except FileNotFoundError:
+        raise DataError(f"{path.name}: the file is missing") from None
+    except (UnicodeDecodeError, csv.Error):
+        raise DataError(f"{path.name}: not a CSV text file in UTF-8") from None
+
+
+def _load_rows(db: sqlite3.Connection, table: str, path: Path) -> int:
+    columns = COLUMNS[table]
     insert = (f"INSERT INTO {table} ({', '.join(columns)}) "
               f"VALUES ({', '.join('?' for _ in columns)})")
     count = 0
@@ -165,7 +174,20 @@ def load_folder(db: sqlite3.Connection, folder) -> dict[str, int]:
         path = Path(folder) / f"{table}.csv"
         if table != "stock" or path.exists():
             counts[table] = load_csv(db, table, path)
+    _check_calendar(db)
     return counts
+
+
+MAX_YEARS = 10
+
+
+def _check_calendar(db: sqlite3.Connection) -> None:
+    """One mistyped year would put thousands of false zero days into every item."""
+    first, last = (date.fromisoformat(day) for day in
+                   db.execute("SELECT MIN(date), MAX(date) FROM sales").fetchone())
+    if (last - first).days > MAX_YEARS * 366:
+        raise DataError(f"sales.csv: dates run from {first} to {last}, more than "
+                        f"{MAX_YEARS} years; is one of them mistyped?")
 
 
 def stock_levels(db: sqlite3.Connection) -> dict[str, tuple[int, int]]:
