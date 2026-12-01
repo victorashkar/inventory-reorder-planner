@@ -48,13 +48,26 @@ def _day(text: str) -> str:
     return date.fromisoformat(text.strip()).isoformat()
 
 
+def _number(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError(f"{text.strip()!r} is not a usable number")
+    return value
+
+
+def _name(text: str) -> str:
+    if not text.strip():
+        raise ValueError("a name is empty")
+    return text.strip()
+
+
 # For each table: the CSV columns in order, and how to convert each one.
 COLUMNS = {
-    "items": {"sku": str.strip, "supplier": str.strip, "unit_cost": float,
-              "unit_price": float, "order_cost": float, "pack_size": int,
+    "items": {"sku": _name, "supplier": _name, "unit_cost": _number,
+              "unit_price": _number, "order_cost": _number, "pack_size": int,
               "min_order": int},
-    "sales": {"date": _day, "sku": str.strip, "units": int, "in_stock": int},
-    "deliveries": {"supplier": str.strip, "ordered": _day, "received": _day},
+    "sales": {"date": _day, "sku": _name, "units": int, "in_stock": int},
+    "deliveries": {"supplier": _name, "ordered": _day, "received": _day},
 }
 
 
@@ -65,7 +78,8 @@ def load_csv(db: sqlite3.Connection, table: str, path) -> int:
     insert = (f"INSERT INTO {table} ({', '.join(columns)}) "
               f"VALUES ({', '.join('?' for _ in columns)})")
     count = 0
-    with path.open(newline="") as handle, db:  # `with db` = one transaction
+    # utf-8-sig drops the invisible mark Excel puts at the start of a CSV file.
+    with path.open(newline="", encoding="utf-8-sig") as handle, db:  # one transaction
         reader = csv.DictReader(handle)
         missing = set(columns) - set(reader.fieldnames or [])
         if missing:
@@ -76,6 +90,8 @@ def load_csv(db: sqlite3.Connection, table: str, path) -> int:
             except (ValueError, TypeError, AttributeError, sqlite3.IntegrityError) as error:
                 raise DataError(f"{path.name} line {reader.line_num}: {error}") from error
             count += 1
+        if count == 0:
+            raise DataError(f"{path.name}: the file has no rows")
     return count
 
 

@@ -95,5 +95,26 @@ class LeadTimeTests(Base):
         self.assertEqual((found["T"].mean, found["T"].std, found["T"].samples), (9, 0, 1))
 
 
+class FileFormatTests(Base):
+    def test_file_saved_by_excel_is_read(self):
+        path = self.folder / "items.csv"
+        path.write_bytes(b"\xef\xbb\xbf" + (ITEMS + "A,S,1,2,5,1,1\n").replace(
+            "\n", "\r\n").encode())
+        self.assertEqual(dbm.load_csv(self.db, "items", path), 1)
+
+    def test_infinite_and_missing_numbers_rejected(self):
+        for bad in ("inf", "nan", ""):
+            with self.subTest(bad), self.assertRaisesRegex(dbm.DataError, "line 2"):
+                self.load("items", ITEMS + f"A,S,1,{bad},5,1,1\n")
+
+    def test_empty_name_rejected(self):
+        with self.assertRaisesRegex(dbm.DataError, "a name is empty"):
+            self.load("items", ITEMS + " ,S,1,2,5,1,1\n")
+
+    def test_file_with_only_a_header_rejected(self):
+        with self.assertRaisesRegex(dbm.DataError, "no rows"):
+            self.load("items", ITEMS)
+
+
 if __name__ == "__main__":
     unittest.main()
