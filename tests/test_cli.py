@@ -1,0 +1,48 @@
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+
+from stockplan.cli import main
+
+
+def call(*argv):
+    """Run the CLI; returns (exit code, printed text, error text)."""
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = main([str(arg) for arg in argv])
+    return code, out.getvalue(), err.getvalue()
+
+
+class CliTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.folder = Path(cls.temp.name) / "data"
+        cls.db = Path(cls.temp.name) / "stock.db"
+        call("generate", cls.folder, "--skus", 5, "--days", 400)
+        call("load", cls.folder, "--db", cls.db)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_load_twice_replaces_instead_of_failing(self):
+        code, out, _ = call("load", self.folder, "--db", self.db)
+        self.assertEqual(code, 0)
+        self.assertIn("sales: 2000 rows", out)
+
+    def test_classes_lists_every_sku(self):
+        code, out, _ = call("classes", "--db", self.db)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count("SKU"), 5)
+
+    def test_missing_database_is_a_clear_error(self):
+        code, _, err = call("classes", "--db", self.db.with_name("none.db"))
+        self.assertEqual(code, 1)
+        self.assertIn("run `load` first", err)
+
+
+if __name__ == "__main__":
+    unittest.main()
