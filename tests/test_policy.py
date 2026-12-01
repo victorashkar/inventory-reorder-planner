@@ -1,6 +1,7 @@
 import unittest
 
-from stockplan.policy import economic_order_quantity, orderable
+from stockplan.policy import (FixedQuantity, OrderUpTo, economic_order_quantity,
+                              orderable)
 
 
 class OrderSizeTests(unittest.TestCase):
@@ -25,6 +26,24 @@ class OrderSizeTests(unittest.TestCase):
     def test_nothing_needed_means_no_order(self):
         self.assertEqual(orderable(0, 12, 24), 0)
         self.assertEqual(orderable(-5, 12, 24), 0)
+
+
+class RuleTests(unittest.TestCase):
+    def test_fixed_quantity_orders_at_but_not_above_the_point(self):
+        rule = FixedQuantity(reorder_point=20, quantity=50)
+        self.assertEqual(rule.order(21), 0)
+        self.assertEqual(rule.order(20), 50)
+
+    def test_fixed_quantity_always_ends_above_the_point(self):
+        rule = FixedQuantity(reorder_point=20, quantity=5)
+        for position in range(-30, 21):
+            self.assertGreater(position + rule.order(position), 20)
+
+    def test_order_up_to(self):
+        rule = OrderUpTo(target=100, review_days=7)
+        self.assertEqual(rule.order(64), 36)
+        self.assertEqual(rule.order(64, pack_size=10), 40)
+        self.assertEqual(rule.order(120), 0)
 
 
 if __name__ == "__main__":

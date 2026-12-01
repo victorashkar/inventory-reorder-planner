@@ -1,6 +1,7 @@
 """Order sizes and reorder rules."""
 
 import math
+from dataclasses import dataclass
 
 
 def economic_order_quantity(daily_demand: float, order_cost: float, unit_cost: float,
@@ -18,3 +19,30 @@ def orderable(quantity: float, pack_size: int = 1, min_order: int = 1) -> int:
     wanted = max(quantity, min_order)
     # The tiny tolerance keeps 12.0000001 from becoming two packs of 12.
     return math.ceil(wanted / pack_size - 1e-9) * pack_size
+
+
+@dataclass(frozen=True)
+class FixedQuantity:
+    """(s, Q): checked daily. At or below s, order a fixed quantity."""
+
+    reorder_point: float
+    quantity: int
+    review_days: int = 1
+
+    def order(self, position: float, pack_size: int = 1, min_order: int = 1) -> int:
+        if position > self.reorder_point:
+            return 0
+        # One quantity may not lift stock above s again after a huge sale.
+        batches = math.floor((self.reorder_point - position) / self.quantity) + 1
+        return orderable(batches * self.quantity, pack_size, min_order)
+
+
+@dataclass(frozen=True)
+class OrderUpTo:
+    """(R, S): checked every R days. Order whatever brings stock back up to S."""
+
+    target: float
+    review_days: int
+
+    def order(self, position: float, pack_size: int = 1, min_order: int = 1) -> int:
+        return orderable(self.target - position, pack_size, min_order)
