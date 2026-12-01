@@ -165,6 +165,15 @@ def cmd_simulate(args):
                  "lost margin", "total cost"], rows)
 
 
+def cmd_web(args):
+    try:
+        from .web import create_app
+    except ImportError:
+        raise ValueError("the web pages need Flask: "
+                         "pip install -r requirements.txt") from None
+    create_app(args.db).run(port=args.port)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="stockplan", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -199,6 +208,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--days", type=int, default=240, help="length of the replay")
     sub.add_argument("--repeats", type=int, default=3, help="random delivery draws")
     sub.add_argument("--service", type=float)
+    sub = add("web", cmd_web, "start the web pages on this computer")
+    sub.add_argument("--port", type=int, default=8000)
     return parser
 
 

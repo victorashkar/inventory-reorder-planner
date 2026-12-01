@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Reorder plan</h1>
+<dl class="tiles">
+  <div><dt>Items</dt><dd>{{ rows|length }}</dd></div>
+  <div><dt>Policy</dt><dd>{{ settings.policy }}</dd></div>
+  <div><dt>Money in safety stock</dt><dd>{{ stock_value|money }}</dd></div>
+</dl>
+<div class="scroll"><table>
+  <caption>Classes: A, B, C by revenue; X, Y, Z by how much weekly demand varies.</caption>
+  <thead><tr><th>Item</th><th>Class</th><th>Demand pattern</th><th>Forecast</th>
+    <th class="n">Service target</th><th class="n">Units a day</th><th class="n">Lead time, days</th>
+    <th class="n">Safety stock</th><th class="n">Reorder at</th><th class="n">Order</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr><th scope="row">{{ row.now.item.sku }}</th>
+    <td>{{ row.abc }}{{ row.xyz }}</td><td>{{ row.pattern }}</td><td>{{ row.plan.method }}</td>
+    <td class="n">{{ row.now.service|percent }}</td>
+    <td class="n">{{ row.plan.daily_demand|number }}</td>
+    <td class="n">{{ row.now.lead.mean|number }}</td>
+    <td class="n">{{ row.plan.safety_stock|number }}</td>
+    {% if row.plan.method == "none" %}<td class="n">-</td><td class="n">never</td>
+    {% elif row.plan.rule.quantity %}<td class="n">{{ row.plan.rule.reorder_point|number }}</td>
+    <td class="n">{{ row.plan.rule.quantity }}</td>
+    {% else %}<td class="n">weekly</td><td class="n">up to {{ row.plan.rule.target|number }}</td>{% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

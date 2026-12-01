@@ -38,3 +38,17 @@ def load(db: sqlite3.Connection) -> Settings:
     saved = dict(db.execute("SELECT name, value FROM settings"))
     return Settings(**{field.name: field.type(saved[field.name])
                        for field in fields(Settings) if field.name in saved})
+
+
+SYNTHETIC = "synthetic sample data"
+
+
+def save_source(db: sqlite3.Connection, source: str) -> None:
+    """Remember where the data came from, so that every page can say it."""
+    with db:
+        db.execute("INSERT OR REPLACE INTO settings VALUES ('source', ?)", (source,))
+
+
+def load_source(db: sqlite3.Connection) -> str:
+    row = db.execute("SELECT value FROM settings WHERE name = 'source'").fetchone()
+    return row[0] if row else "files of unknown origin"

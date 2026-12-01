@@ -9,8 +9,14 @@ description = "Demand forecasting, safety stock, reorder points and stockout sim
 requires-python = ">=3.9"
 dependencies = []
 
+[project.optional-dependencies]
+web = ["Flask==3.1.3"]
+
 [project.scripts]
 stockplan = "stockplan.cli:main"
 
 [tool.setuptools]
-packages = ["stockplan"]
+packages = ["stockplan", "stockplan.web"]
+
+[tool.setuptools.package-data]
+"stockplan.web" = ["templates/*.html", "static/*.css"]

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Problem{% endblock %}
+{% block main %}
+<h1>That did not work</h1>
+<p class="error" role="alert">{{ message }}</p>
+<p><a href="{{ url_for('pages.overview') }}">Back to the plan</a></p>
+{% endblock %}

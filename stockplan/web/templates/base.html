@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Plan{% endblock %} - inventory reorder planner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <strong>Inventory reorder planner</strong>
+  <nav>
+    {% block nav %}
+    <a href="{{ url_for('pages.overview') }}">Plan</a>
+    {% endblock %}
+  </nav>
+</header>
+{% if loaded %}<p class="source">Data: {{ source }}</p>{% endif %}
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer>The sample data is synthetic: a script in this project makes it up. No real
+company, product or customer is in it.</footer>
+</body>
+</html>

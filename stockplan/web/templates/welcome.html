@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Start{% endblock %}
+{% block main %}
+<h1>No data loaded yet</h1>
+<p>Start with made-up data: 40 items, 4 suppliers, two years of daily sales.</p>
+<form method="post" action="{{ url_for('pages.sample') }}">
+  <button>Load the synthetic sample</button>
+</form>
+{% endblock %}
