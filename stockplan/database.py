@@ -137,3 +137,13 @@ def lead_times(db: sqlite3.Connection) -> dict[str, LeadTime]:
         sample = max(0.0, variance) * count / (count - 1) if count > 1 else 0.0
         result[supplier] = LeadTime(average, math.sqrt(sample), count)
     return result
+
+
+def delivery_days(db: sqlite3.Connection) -> dict[str, list[int]]:
+    """Every recorded delivery time, in days, for each supplier."""
+    result = {}
+    for supplier, days in db.execute(
+            "SELECT supplier, CAST(julianday(received) - julianday(ordered) AS INTEGER) "
+            "FROM deliveries ORDER BY supplier, ordered, received"):
+        result.setdefault(supplier, []).append(days)
+    return result

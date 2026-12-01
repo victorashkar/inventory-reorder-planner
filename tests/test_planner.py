@@ -1,0 +1,76 @@
+import random
+import unittest
+from dataclasses import replace
+
+from stockplan.models import Item, LeadTime
+from stockplan.planner import POLICIES, Situation
+
+ITEM = Item("A", "S", unit_cost=5, unit_price=9, order_cost=20)
+
+
+def situation(demand, lead_days=(8, 10, 12), item=ITEM, **options):
+    average = sum(lead_days) / len(lead_days)
+    std = (sum((d - average) ** 2 for d in lead_days) / max(1, len(lead_days) - 1)) ** 0.5
+    return Situation(item, demand, LeadTime(average, std, len(lead_days)),
+                     list(lead_days), **options)
+
+
+def noisy(seed=1, days=400):
+    rng = random.Random(seed)
+    return [rng.randrange(0, 21) for _ in range(days)]
+
+
+class PlannerTests(unittest.TestCase):
+    def test_certain_world_needs_no_safety_stock(self):
+        now = situation([10] * 400, lead_days=(9, 9, 9))
+        for name in ("demand_spread", "forecast_error", "fill_rate", "resampled"):
+            plan = POLICIES[name](now)
+            with self.subTest(name):
+                self.assertAlmostEqual(plan.safety_stock, 0, places=6)
+                self.assertAlmostEqual(plan.rule.reorder_point, 100, places=6)
+
+    def test_weekly_review_also_covers_the_week(self):
+        now = situation([10] * 400, lead_days=(9, 9, 9))
+        self.assertAlmostEqual(POLICIES["weekly_review"](now).rule.target, 160)
+
+    def test_higher_service_means_higher_reorder_point(self):
+        now = situation(noisy())
+        for name in ("demand_spread", "forecast_error", "fill_rate", "resampled"):
+            points = [POLICIES[name](replace(now, service=s)).rule.reorder_point
+                      for s in (0.85, 0.95, 0.99)]
+            with self.subTest(name):
+                self.assertEqual(points, sorted(points))
+                self.assertLess(points[0], points[2])
+
+    def test_unreliable_supplier_needs_more_safety_stock(self):
+        demand = noisy()
+        for name in ("demand_spread", "forecast_error"):
+            steady = POLICIES[name](situation(demand, (10, 10, 10)))
+            erratic = POLICIES[name](situation(demand, (2, 10, 18)))
+            with self.subTest(name):
+                self.assertGreater(erratic.safety_stock, steady.safety_stock)
+
+    def test_quantities_are_whole_packs(self):
+        boxed = replace(ITEM, pack_size=12, min_order=24)
+        for name in POLICIES:
+            rule = POLICIES[name](situation(noisy(), item=boxed)).rule
+            quantity = getattr(rule, "quantity", 24)
+            with self.subTest(name):
+                self.assertEqual(quantity % 12, 0)
+                self.assertGreaterEqual(quantity, 24)
+
+    def test_item_that_never_sells_gets_a_harmless_rule(self):
+        for name, policy in POLICIES.items():
+            rule = policy(situation([0] * 400)).rule
+            with self.subTest(name):
+                self.assertEqual(getattr(rule, "reorder_point", 0), 0)
+                self.assertEqual(getattr(rule, "target", 0), 0)
+
+    def test_new_item_with_three_weeks_of_sales(self):
+        for name, policy in POLICIES.items():
+            with self.subTest(name):
+                self.assertGreater(policy(situation(noisy(days=21))).daily_demand, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
