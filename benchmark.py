@@ -13,6 +13,7 @@ import csv
 import random
 import tempfile
 import time
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from statistics import mean, pstdev
@@ -27,7 +28,7 @@ from stockplan.models import Item
 from stockplan.planner import POLICIES, Situation
 from stockplan.policy import FixedQuantity, OrderUpTo
 from stockplan.simulate import simulate
-from stockplan.synthetic import noisy_count, write_dataset
+from stockplan.synthetic import PATTERNS, noisy_count, write_dataset
 
 TEST_DAYS = 240   # end of the data, hidden from the planner
 WARMUP = 60       # simulated but not counted
@@ -97,26 +98,35 @@ def load(seed, skus):
     return cases
 
 
+def made_as(sku):
+    """The demand pattern the generator used for this SKU."""
+    return PATTERNS[(int(sku[3:]) - 1) % len(PATTERNS)]
+
+
 def forecast_check(cases):
-    """Forecast 14 days at a time through the hidden test period. The method for
-    each SKU is chosen on the past only."""
+    """Forecast 14 days at a time through the hidden test period, in total and for
+    each way demand was made. The method for each SKU is chosen on the past only."""
     names = list(METHODS) + ["chosen per SKU"]
-    off, signed, total = dict.fromkeys(names, 0.0), dict.fromkeys(names, 0.0), 0.0
+    off, signed, total = Counter(), Counter(), Counter()
     for now, truth, _, _ in cases:
+        pattern = made_as(now.item.sku)
         split = len(now.demand)
         best, _ = choose_method(METHODS, now.demand, HORIZON)
         for start in range(0, TEST_DAYS - HORIZON + 1, HORIZON):
             known = now.demand + truth[split:split + start]
             actual = sum(truth[split + start:split + start + HORIZON])
-            total += actual
+            total[pattern] += actual
             for name, method in METHODS.items():
                 miss = sum(method(known, HORIZON)) - actual
                 for label in (name, "chosen per SKU") if name == best else (name,):
-                    off[label] += abs(miss)
+                    off[label, pattern] += abs(miss)
                     signed[label] += miss
+    everything = sum(total.values())
     table(f"2. Forecast error on unseen {HORIZON}-day totals ({len(cases)} SKU histories)",
-          ["Method", "WAPE", "Bias"],
-          [[name, f"{off[name] / total:.1%}", f"{signed[name] / total:+.1%}"]
+          ["Method", "Bias", "WAPE"] + [f"WAPE {pattern}" for pattern in PATTERNS],
+          [[name, f"{signed[name] / everything:+.1%}",
+            f"{sum(off[name, pattern] for pattern in PATTERNS) / everything:.1%}"]
+           + [f"{off[name, pattern] / total[pattern]:.1%}" for pattern in PATTERNS]
            for name in names])
 
 
@@ -170,7 +180,7 @@ def speed_check(cases):
     simulate(now.item, demand, lambda day: rule, lambda: 7, 100)
     rate = len(demand) / (time.perf_counter() - start)
     table("5. Speed on this machine (one process)", ["Measure", "Result"],
-          [["Plan one SKU (six forecasts, 12-fold backtest)", f"{per_sku * 1000:.1f} ms"],
+          [[f"Plan one SKU ({len(METHODS)} forecasts, 12-fold backtest)", f"{per_sku * 1000:.1f} ms"],
            ["Simulation", f"{rate:,.0f} SKU-days per second"]])
 
 
