@@ -75,3 +75,31 @@ def weekday_smoothing(history: list[float], horizon: int) -> list[float]:
             for day, value in enumerate(history)]
     base = exponential_smoothing(flat, horizon)
     return [base[step] * factors[(len(history) + step) % 7] for step in range(horizon)]
+
+
+def damped_trend(history: list[float], horizon: int, beta: float = 0.02,
+                 damping: float = 0.98) -> list[float]:
+    """Holt's method: smooth a level and a daily slope, and fade the slope out.
+
+    Fading (damping) stops a short run of growth from being extended for ever.
+    """
+    if len(history) < 28:
+        return moving_average(history, horizon)
+
+    def fit(alpha):
+        level, slope, error = sum(history[:28]) / 28, 0.0, 0.0
+        for value in history[28:]:
+            expected = level + damping * slope
+            miss = value - expected
+            error += miss * miss
+            level = expected + alpha * miss
+            slope = damping * slope + alpha * beta * miss
+        return error, level, slope
+
+    _, level, slope = min(fit(alpha) for alpha in ALPHAS)
+    result, fade, total = [], 1.0, 0.0
+    for _ in range(horizon):
+        fade *= damping
+        total += fade
+        result.append(max(0.0, level + slope * total))
+    return result

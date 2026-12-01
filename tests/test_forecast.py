@@ -59,5 +59,20 @@ class WeekdayTests(unittest.TestCase):
         self.assertEqual(fc.weekday_smoothing([], 2), [0, 0])
 
 
+class TrendTests(unittest.TestCase):
+    def test_constant_demand_has_no_slope(self):
+        for value in fc.damped_trend([4] * 80, 10):
+            self.assertAlmostEqual(value, 4)
+
+    def test_growth_is_continued_but_slows_down(self):
+        predicted = fc.damped_trend([day * 0.1 for day in range(400)], 30)
+        self.assertGreater(predicted[-1], predicted[0])
+        self.assertLess(predicted[-1] - predicted[-2], predicted[1] - predicted[0])
+
+    def test_never_negative_when_demand_collapses(self):
+        predicted = fc.damped_trend([max(0, 50 - day) for day in range(60)], 60)
+        self.assertGreaterEqual(min(predicted), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
