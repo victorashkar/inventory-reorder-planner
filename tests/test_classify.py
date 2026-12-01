@@ -41,6 +41,12 @@ class XyzTests(unittest.TestCase):
         self.assertEqual(xyz_class([0] * 70), "Z")
         self.assertEqual(xyz_class([5, 5]), "Z")
 
+    def test_newest_days_count_and_the_oldest_part_week_is_left_out(self):
+        # Three leftover days at the start sell 500; the whole weeks sell 7 each.
+        self.assertEqual(xyz_class([500] * 3 + [1] * 70), "X")
+        # The newest week sells a hundred times the usual.
+        self.assertEqual(xyz_class([1] * 72 + [100] * 7), "Z")
+
 
 if __name__ == "__main__":
     unittest.main()

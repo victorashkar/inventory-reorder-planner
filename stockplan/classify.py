@@ -37,8 +37,8 @@ def xyz_class(demand: list[float]) -> str:
     Weekly totals are used so that an ordinary weekend peak does not count as
     erratic demand. Limits on (standard deviation / mean): 0.5 and 1.0.
     """
-    usable = len(demand) - len(demand) % 7
-    weeks = [sum(demand[start:start + 7]) for start in range(0, usable, 7)]
+    # Whole weeks counted back from the last day, so the newest days always count.
+    weeks = [sum(demand[start:start + 7]) for start in range(len(demand) % 7, len(demand), 7)]
     if not weeks or mean(weeks) == 0:
         return "Z"
     variation = pstdev(weeks) / mean(weeks)
