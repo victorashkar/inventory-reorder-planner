@@ -37,6 +37,7 @@ form { margin: 12px 0; }
 label { display: block; margin: 8px 0; }
 input, select, button { font: inherit; padding: 4px 8px; }
 .error { color: var(--bad); border-left: 4px solid var(--bad); padding: 4px 12px; }
+dd.note { font-size: 15px; margin-bottom: 8px; }
 .note { color: var(--quiet); max-width: 75ch; }
 figure { margin: 12px 0; max-width: 900px; background: var(--card);
   border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; }

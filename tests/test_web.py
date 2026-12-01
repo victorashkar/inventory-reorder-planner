@@ -1,5 +1,7 @@
 """The web pages, through Flask's test client."""
 
+import contextlib
+import csv
 import io
 import tempfile
 import unittest
@@ -7,6 +9,7 @@ from pathlib import Path
 
 from stockplan import database as dbm
 from stockplan import settings as st
+from stockplan.cli import main
 from stockplan.explain import METHOD_WORDS
 from stockplan.planner import POLICIES
 from stockplan.portfolio import find, situations
@@ -220,6 +223,34 @@ class ItemPageTests(LoadedApp):
 
     def test_unknown_item(self):
         self.assertIn("There is no item", self.page("/item/GHOST", 404))
+
+
+class OrdersPageTests(LoadedApp):
+    def setUp(self):
+        super().setUp()
+        self.change("UPDATE stock SET on_hand = 100000, on_order = 0")
+        self.change("UPDATE stock SET on_hand = 0 WHERE sku = 'SKU003'")
+
+    def test_table_and_totals(self):
+        text = self.page("/orders")
+        self.assertIn("<dd>1 of 5</dd>", text)
+        self.assertLess(text.index("SKU003"), text.index("SKU001"))  # urgent first
+        for status in ("late", "excess"):
+            self.assertIn(f">{status}</td>", text)
+
+    def test_export_says_the_same_as_the_command_line(self):
+        rows = list(csv.DictReader(io.StringIO(self.page("/orders.csv"))))
+        self.assertEqual(len(rows), 5)
+        self.assertEqual([row["sku"] for row in rows if int(row["order_quantity"])], ["SKU003"])
+        target = Path(self.temp.name) / "orders.csv"
+        with contextlib.redirect_stdout(io.StringIO()):
+            main(["orders", "--db", str(self.path), "--csv", str(target)])
+        self.assertEqual(target.read_text().split(), self.page("/orders.csv").split())
+
+    def test_without_stock(self):
+        self.change("DELETE FROM stock")
+        self.assertIn("load a stock.csv", self.page("/orders", 400))
+        self.page("/orders.csv", 400)
 
 
 if __name__ == "__main__":

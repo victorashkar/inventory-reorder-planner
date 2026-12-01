@@ -1,5 +1,6 @@
 """One function per page."""
 
+import io
 from datetime import timedelta
 
 from flask import Blueprint, Response, abort, redirect, render_template, request, url_for
@@ -10,8 +11,9 @@ from ..accuracy import compare_methods
 from ..classify import abc_classes, demand_pattern, xyz_class
 from ..explain import METHOD_WORDS, explain
 from ..forecast import METHODS, moving_average
+from ..orders import STATUS, write_csv
 from ..planner import POLICIES, POLICY_WORDS, protection_days
-from ..portfolio import ItemNotFound, find, situations
+from ..portfolio import ItemNotFound, find, proposals, situations
 from .charts import Series, line_chart
 from .store import database, has_data, load_sample, load_uploads
 
@@ -76,6 +78,28 @@ def demand_chart(db, now, method):
         Series("demand with stockout days filled in", known + ahead, "quiet"),
         Series("units sold", [float(units) for units in sold] + ahead),
         Series("forecast", past + forecast, "series2")])
+
+
+@blueprint.get("/orders")
+def orders():
+    if not has_data():
+        return redirect(url_for("pages.overview"))
+    found = proposals(database(), st.load(database()))
+    to_order = [p for p in found if p.quantity]
+    by_supplier = {}
+    for p in to_order:
+        by_supplier[p.item.supplier] = by_supplier.get(p.item.supplier, 0) + p.value
+    return render_template("orders.html", proposals=found, status=STATUS, to_order=to_order,
+                           by_supplier=sorted(by_supplier.items()))
+
+
+@blueprint.get("/orders.csv")
+def orders_csv():
+    if not has_data():
+        return redirect(url_for("pages.overview"))
+    out = io.StringIO()
+    write_csv(proposals(database(), st.load(database())), out)
+    return csv_file(out.getvalue(), "orders.csv")
 
 
 def settings_from(form) -> st.Settings:
