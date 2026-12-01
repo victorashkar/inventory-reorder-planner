@@ -1,7 +1,9 @@
-"""ABC/XYZ classes: which items matter most, and which are hard to forecast."""
+"""Classes of items: which matter most, and which are hard to forecast."""
 
+import math
 import sqlite3
-from statistics import mean, pstdev
+from dataclasses import dataclass
+from statistics import mean, pstdev, pvariance
 
 # Running share of revenue, biggest seller first. An item is A while the items
 # ranked *before* it cover less than 80% of revenue, B up to 95%, then C.
@@ -43,3 +45,28 @@ def xyz_class(demand: list[float]) -> str:
         return "Z"
     variation = pstdev(weeks) / mean(weeks)
     return "X" if variation < 0.5 else "Y" if variation < 1.0 else "Z"
+
+
+@dataclass(frozen=True)
+class Pattern:
+    """How often an item sells and how much the size of a sale varies."""
+
+    interval: float        # average days from one sale day to the next (ADI)
+    size_variation: float  # (standard deviation / mean)^2 of the sale days' units
+
+    @property
+    def name(self) -> str:
+        """Limits of Syntetos, Boylan and Croston (2005): 1.32 days and 0.49."""
+        if math.isinf(self.interval):
+            return "no demand"
+        often, similar = self.interval < 1.32, self.size_variation < 0.49
+        if often:
+            return "smooth" if similar else "erratic"
+        return "intermittent" if similar else "lumpy"
+
+
+def demand_pattern(demand: list[float]) -> Pattern:
+    sizes = [value for value in demand if value > 0]
+    if not sizes:
+        return Pattern(math.inf, 0.0)
+    return Pattern(len(demand) / len(sizes), pvariance(sizes) / mean(sizes) ** 2)

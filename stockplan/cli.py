@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from . import database as dbm
-from .classify import abc_classes, xyz_class
+from .classify import abc_classes, demand_pattern, xyz_class
 from .evaluate import combine, replay
 from .planner import POLICIES
 from .portfolio import cleaned_demand, situations, split_for_replay
@@ -50,10 +50,12 @@ def cmd_load(args):
 
 def cmd_classes(args):
     db = open_database(args)
-    print_table(["sku", "revenue", "abc", "xyz"],
-                [[sku, value, label, xyz_class(cleaned_demand(db, sku))]
-                 for sku, value, label in abc_classes(db)])
+    rows = []
+    for sku, value, label in abc_classes(db):
+        demand = cleaned_demand(db, sku)
+        rows.append([sku, value, label, xyz_class(demand), demand_pattern(demand).name])
     db.close()
+    print_table(["sku", "revenue", "abc", "xyz", "pattern"], rows)
 
 
 def read_situations(db, args):
