@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inventory-reorder-planner"
+version = "0.1.0"
+description = "Demand forecasting, safety stock, reorder points and stockout simulation from a sales CSV"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+stockplan = "stockplan.cli:main"
+
+[tool.setuptools]
+packages = ["stockplan"]
