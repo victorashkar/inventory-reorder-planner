@@ -10,6 +10,7 @@ from .cleaning import fill_stockout_days
 from .orders import Proposal, by_urgency, propose
 from .planner import POLICIES, Situation
 from .settings import Settings
+from .slow_stock import StockHealth, health, worst_first
 
 
 def cleaned_demand(db: sqlite3.Connection, sku: str) -> list[float]:
@@ -51,6 +52,17 @@ def proposals(db: sqlite3.Connection, settings: Settings) -> list[Proposal]:
                      due.get(now.item.sku, ())) for now in cases]
     return by_urgency(add_to_joint_orders(found, plans, dbm.delivery_costs(db),
                                           settings.holding_rate))
+
+
+def stock_health(db: sqlite3.Connection, settings: Settings) -> list[StockHealth]:
+    """Slow, dead and spoiling stock of every SKU in stock.csv, worst first."""
+    levels = dbm.stock_levels(db)
+    if not levels:
+        raise ValueError("there is no stock on hand to plan from; load a stock.csv")
+    policy, since = POLICIES[settings.policy], dbm.days_since_sale(db)
+    return worst_first([health(now.item, policy(now), *levels[now.item.sku],
+                               since.get(now.item.sku))
+                        for now in situations(db, settings) if now.item.sku in levels])
 
 
 class ItemNotFound(ValueError):

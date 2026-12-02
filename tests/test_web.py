@@ -288,6 +288,27 @@ class OrdersPageTests(LoadedApp):
         self.page("/orders.csv", 400)
 
 
+class SlowStockPageTests(LoadedApp):
+    def test_dead_and_slow_items_first(self):
+        self.change("UPDATE stock SET on_hand = 1, on_order = 0")
+        self.change("DELETE FROM open_orders")
+        self.change("UPDATE stock SET on_hand = 90000 WHERE sku = 'SKU005'")
+        self.change("DELETE FROM sales WHERE sku = 'SKU002' AND date > '2024-09-01'")
+        text = self.page("/stock")
+        self.assertIn("<dt>Items with a problem</dt><dd>2 of 5</dd>", text)
+        self.assertLess(text.index("SKU002"), text.index("SKU005"))
+        self.assertLess(text.index("SKU005"), text.index("SKU001"))
+        rows = {row["sku"]: row for row in csv.DictReader(io.StringIO(self.page("/stock.csv")))}
+        self.assertEqual((rows["SKU002"]["label"], rows["SKU005"]["label"]), ("dead", "slow"))
+        # The sales file ends on 2025-02-03; SKU002 sold last on 2024-09-01 or before.
+        self.assertGreaterEqual(int(rows["SKU002"]["days_since_sale"]), 155)
+
+    def test_without_stock(self):
+        self.change("DELETE FROM open_orders")
+        self.change("DELETE FROM stock")
+        self.assertIn("load a stock.csv", self.page("/stock", 400))
+
+
 class ReplayPageTests(LoadedApp):
     def test_compares_every_policy_with_the_numbers_of_the_simulator(self):
         db = dbm.connect(self.path)
@@ -322,7 +343,8 @@ class TradeoffPageTests(LoadedApp):
 
 class EmptyPagesTests(EmptyApp):
     def test_every_page_without_data_leads_to_the_start(self):
-        for address in ("/item/SKU001", "/orders", "/orders.csv", "/replay", "/tradeoff"):
+        for address in ("/item/SKU001", "/orders", "/orders.csv", "/replay", "/tradeoff",
+                        "/stock", "/stock.csv"):
             answer = self.client.get(address, follow_redirects=True)
             with self.subTest(address):
                 self.assertEqual(answer.status_code, 200)

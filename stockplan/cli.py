@@ -14,7 +14,8 @@ from .explain import explain
 from .forecast import METHODS
 from .orders import write_csv
 from .planner import POLICIES, protection_days
-from .portfolio import cleaned_demand, find, proposals, situations, split_for_replay
+from .portfolio import (cleaned_demand, find, proposals, situations, split_for_replay,
+                        stock_health)
 from .settings import load as load_settings
 from .synthetic import write_dataset
 from .tradeoff import cheapest, exchange_curve
@@ -121,6 +122,20 @@ def cmd_orders(args):
         print(f"{sum(f.value for f in funded):,.2f} of the budget of {args.budget:,.2f} is spent")
 
 
+def cmd_slow(args):
+    db = open_database(args)
+    found = stock_health(db, load_settings(db))
+    db.close()
+    rows = [[h.item.sku, h.label, h.on_hand, h.daily,
+             "-" if h.cover is None else f"{h.cover:,.0f}",
+             "never" if h.days_since_sale is None else str(h.days_since_sale),
+             h.excess_value, h.spoiling] for h in found if h.label != "fine"]
+    print_table(["sku", "label", "on hand", "per day", "cover days", "since sale",
+                 "excess value", "will spoil"], rows)
+    print(f"{len(rows)} of {len(found)} items; {sum(h.excess_value for h in found):,.2f} "
+          "above what the rule would hold")
+
+
 def cmd_forecasts(args):
     db = open_database(args)
     now = find(read_situations(db, args), args.sku)
@@ -204,6 +219,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = add("orders", cmd_orders, "what to order today, most urgent first")
     sub.add_argument("--csv", help="write every item to this CSV file instead")
     sub.add_argument("--budget", type=float, help="money available; the most urgent are paid first")
+    add("slow", cmd_slow, "slow, dead and spoiling stock, worst first")
     sub = add("explain", cmd_explain, "how the plan of one SKU came out, step by step")
     sub.add_argument("sku")
     sub = add("forecasts", cmd_forecasts, "compare every forecast method for one SKU")

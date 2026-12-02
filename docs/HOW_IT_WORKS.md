@@ -99,6 +99,14 @@ An order that does not fit is cut to the whole packs that fit, but only if that 
 the item above its reorder level; a smaller order would cost a whole order line and the item
 would need ordering again the next day. Otherwise it waits.
 
+## 7b. Stock that should not be there (`slow_stock.py`)
+
+The opposite problem: money on the shelf that does not sell. *Dead* stock has not sold in 90
+days. *Spoiling* stock is more than sells within its shelf life. *Slow* stock lasts more than
+180 days. For every item the program also works out the most its reorder rule would ever hold
+(reorder level + one order); everything above that was bought by someone else's decision, or
+before demand fell, and its value is shown.
+
 ## 8. Does it work? (`simulate.py`, `evaluate.py`)
 
 Hide the last months, plan with what was known before, and run the hidden days one by one: sell,

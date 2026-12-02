@@ -30,6 +30,7 @@ taken, add `--port 8001`.)
 | Plan | every item: class, demand pattern, forecast, safety stock, reorder level, order size |
 | an item | chart of sales and forecast, each step of its calculation, all forecasts compared |
 | Orders | what to order today, most urgent first, open orders to chase, fit to a budget, CSV download |
+| Slow stock | dead, slow and spoiling stock, and the money above what the policy would hold |
 | Replay | one item under every policy over past months: stockouts, stock, costs, chart |
 | Service cost | what each percent of service costs in stock and saves in lost sales |
 | Data | load your own CSV files; a wrong row is named and nothing is replaced |
@@ -45,6 +46,7 @@ python -m stockplan load              # check them and load them into stock.db
 python -m stockplan classes           # ABC, XYZ and demand pattern of each item
 python -m stockplan plan              # safety stock, reorder level, order size
 python -m stockplan orders            # what to order today (--csv FILE, --budget MONEY)
+python -m stockplan slow              # dead, slow and spoiling stock
 python -m stockplan explain SKU001    # each step of one item's calculation
 python -m stockplan forecasts SKU001  # every forecast method on one item
 python -m stockplan simulate          # compare policies on the last 240 days

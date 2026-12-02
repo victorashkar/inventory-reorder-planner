@@ -6,7 +6,8 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 PAGES = {"/": "Reorder plan", "/item/SKU001": "Why this reorder point", "/orders": "What to order",
-         "/orders.csv": "order_quantity", "/replay?days=120": "Lowest total cost",
+         "/orders.csv": "order_quantity", "/orders?budget=5000": "Paid within",
+         "/stock": "Slow, dead and spoiling stock", "/replay?days=120": "Lowest total cost",
          "/tradeoff": "What does more service cost", "/data": "Load data",
          "/settings": "Reorder policy"}
 

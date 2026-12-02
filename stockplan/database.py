@@ -312,6 +312,14 @@ def daily_sales(db: sqlite3.Connection, sku: str) -> tuple[list[int], list[bool]
     return [row[1] for row in rows], [bool(row[2]) for row in rows]
 
 
+def days_since_sale(db: sqlite3.Connection) -> dict[str, int]:
+    """Days from the last sale of each SKU to the last day of the file; SKUs that
+    never sold are missing."""
+    last = last_day(db)
+    return {sku: (last - date.fromisoformat(day)).days for sku, day in
+            db.execute("SELECT sku, MAX(date) FROM sales WHERE units > 0 GROUP BY sku")}
+
+
 def last_day(db: sqlite3.Connection) -> date:
     """The last day of the sales file; every item's history ends there."""
     return date.fromisoformat(db.execute("SELECT MAX(date) FROM sales").fetchone()[0])

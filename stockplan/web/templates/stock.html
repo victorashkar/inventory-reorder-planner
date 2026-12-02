@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Slow stock{% endblock %}
+{% block main %}
+<h1>Slow, dead and spoiling stock</h1>
+{% set problems = found|rejectattr("label", "eq", "fine")|list %}
+<dl class="tiles">
+  <div><dt>Items with a problem</dt><dd>{{ problems|length }} of {{ found|length }}</dd></div>
+  <div><dt>Value on hand</dt><dd>{{ found|sum(attribute="value")|money }}</dd></div>
+  <div><dt>Value above what {{ settings.policy }} would hold</dt><dd>{{ found|sum(attribute="excess_value")|money }}</dd></div>
+  <div><dt>Holding that excess, a year</dt><dd>{{ (found|sum(attribute="excess_value") * settings.holding_rate)|money }}</dd></div>
+</dl>
+<p><a href="{{ url_for('pages.stock_csv') }}">Download as CSV</a></p>
+<div class="scroll"><table>
+  <thead><tr><th>Item</th><th>Supplier</th><th>Label</th><th class="n">On hand</th>
+    <th class="n">On order</th><th class="n">Units a day</th><th class="n">Days of cover</th>
+    <th class="n">Days since a sale</th><th class="n">Above the rule, units</th>
+    <th class="n">Above the rule, value</th><th class="n">Will spoil</th></tr></thead>
+  <tbody>{% for h in found %}
+  <tr><th scope="row"><a href="{{ url_for('pages.item', sku=h.item.sku) }}">{{ h.item.sku }}</a></th>
+    <td>{{ h.item.supplier }}</td><td>{{ h.label }}</td>
+    <td class="n">{{ h.on_hand }}</td><td class="n">{{ h.on_order }}</td>
+    <td class="n">{{ h.daily|number }}</td>
+    <td class="n">{{ h.cover|number if h.cover is not none else "-" }}</td>
+    <td class="n">{{ h.days_since_sale if h.days_since_sale is not none else "never" }}</td>
+    <td class="n">{{ h.excess|number if h.excess else "-" }}</td>
+    <td class="n">{{ h.excess_value|money if h.excess else "-" }}</td>
+    <td class="n">{{ h.spoiling|number if h.spoiling else "-" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2>What the labels mean</h2>
+<dl>
+  <dt>dead</dt><dd class="note">Stock on hand, but nothing sold in the last {{ dead_days }} days.</dd>
+  <dt>spoiling</dt><dd class="note">More on hand than sells within the shelf life at the forecast.</dd>
+  <dt>slow</dt><dd class="note">More than {{ slow_days }} days of cover at the forecast.</dd>
+  <dt>fine</dt><dd class="note">None of these.</dd>
+</dl>
+<p class="note">"Above the rule" is the stock position (on hand + on order) above the most the
+policy would ever hold: the reorder level plus one order, or the order-up-to target. That money
+could be freed by selling it off, returning it, or simply not ordering until it is gone.
+The age of the units on the shelf is not known here, so "will spoil" assumes they are fresh.</p>
+{% endblock %}

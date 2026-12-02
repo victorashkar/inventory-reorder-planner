@@ -147,6 +147,14 @@ class PlainMessageTests(Base):
                     self.load(table, heads[table] + row + "\n")
 
 
+class DaysSinceSaleTests(Base):
+    def test_counted_to_the_last_day_of_the_file(self):
+        self.load("items", ITEMS + "A,S,1,2,5,1,1\nB,S,1,2,5,1,1\nC,S,1,2,5,1,1\n")
+        self.load("sales", "date,sku,units,in_stock\n2024-01-01,A,3,1\n2024-01-05,A,0,1\n"
+                  "2024-01-10,B,1,1\n2024-01-10,C,0,1\n")
+        self.assertEqual(dbm.days_since_sale(self.db), {"A": 9, "B": 0})
+
+
 class ShelfLifeTests(Base):
     def test_column_may_be_left_out_or_empty(self):
         self.load("items", ITEMS + "A,S,1,2,5,1,1\n")

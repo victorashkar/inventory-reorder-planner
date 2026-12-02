@@ -28,7 +28,8 @@ jobs:
           stockplan classes
           stockplan plan
           stockplan simulate --repeats 1
-          stockplan orders
+          stockplan orders --budget 5000
+          stockplan slow
           stockplan forecasts SKU001
           stockplan explain SKU001
           stockplan tradeoff

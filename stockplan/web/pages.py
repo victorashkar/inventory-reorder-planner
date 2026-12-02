@@ -16,7 +16,10 @@ from ..explain import METHOD_WORDS, explain
 from ..forecast import METHODS, moving_average
 from ..orders import STATUS, write_csv
 from ..planner import POLICIES, POLICY_WORDS, protection_days
-from ..portfolio import ItemNotFound, find, proposals, situations, split_for_replay
+from ..portfolio import (ItemNotFound, find, proposals, situations, split_for_replay,
+                         stock_health)
+from ..slow_stock import DEAD_DAYS, SLOW_DAYS
+from ..slow_stock import write_csv as write_stock_csv
 from ..tradeoff import cheapest, exchange_curve
 from .charts import Series, line_chart
 from .store import database, has_data, load_sample, load_uploads
@@ -121,6 +124,25 @@ def orders_csv():
     write_csv(found, out, None if budget is None else
               [f.quantity for f in within_budget(found, budget)])
     return csv_file(out.getvalue(), "orders.csv")
+
+
+@blueprint.get("/stock")
+def stock():
+    if not has_data():
+        return redirect(url_for("pages.overview"))
+    settings = st.load(database())
+    found = stock_health(database(), settings)
+    return render_template("stock.html", found=found, settings=settings,
+                           dead_days=DEAD_DAYS, slow_days=SLOW_DAYS)
+
+
+@blueprint.get("/stock.csv")
+def stock_csv():
+    if not has_data():
+        return redirect(url_for("pages.overview"))
+    out = io.StringIO()
+    write_stock_csv(stock_health(database(), st.load(database())), out)
+    return csv_file(out.getvalue(), "stock_health.csv")
 
 
 @blueprint.get("/tradeoff")
