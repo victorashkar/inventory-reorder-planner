@@ -54,7 +54,9 @@ important first. Done items stay listed so the order of work can be followed.
 - [x] Items that die out in the generated data (`fading`), so that TSB has its case.
 - [x] Cost of a lost sale as a setting (more than the margin if customers leave), so that
       `cost_balance` can be tested when its assumption is wrong.
-- [ ] Deliveries that arrive in parts, suppliers that become slower.
+- [x] Suppliers that become slower: a benchmark section where deliveries take 1.5 times as
+      long as the planner learned.
+- [ ] Deliveries that arrive in parts; a planner that notices slower deliveries and learns.
 - [ ] Dead and slow stock report.
 - [x] Re-planning in the replay from sales only, not from true demand; stockout days in the
       replay are filled only with what was known on the planning day.

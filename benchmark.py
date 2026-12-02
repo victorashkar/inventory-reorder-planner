@@ -6,7 +6,8 @@ Prints Markdown tables; everything except the timings is the same on each run.
   3. Does filling in stockout days bring the estimate closer to true demand?
   4. Which policy has the fewest stockouts and the lowest cost?
   5. What if a lost sale costs more than its margin?
-  6. How fast is it?
+  6. What if a supplier becomes slower than its record?
+  7. How fast is it?
 """
 
 import argparse
@@ -189,6 +190,20 @@ def wrong_cost_check(cases, repeats, multiple=3):
           rows)
 
 
+def slower_supplier_check(cases, repeats, slower=1.5):
+    """Every delivery takes `slower` times as long as the planner learned from."""
+    rows = []
+    for policy in ("days_of_cover", "forecast_error", "resampled", "weekly_review"):
+        results = [combine([replay(replace(now, service=0.95), truth[-TEST_DAYS:], policy,
+                                   range(repeats), warmup=WARMUP, slower=factor)
+                            for now, truth, _, _ in cases]) for factor in (1.0, slower)]
+        rows.append([policy] + [f"{result.cycle_service:.1%}" for result in results]
+                    + [f"{result.fill_rate:.1%}" for result in results])
+    table(f"6. When deliveries take {slower:g} times as long as before",
+          ["Policy", "Cycle service, as before", "Cycle service, slower", "Fill rate, as before",
+           "Fill rate, slower"], rows)
+
+
 def speed_check(cases):
     now = cases[0][0]
     start = time.perf_counter()
@@ -200,7 +215,7 @@ def speed_check(cases):
     start = time.perf_counter()
     simulate(now.item, demand, lambda day: rule, lambda: 7, 100)
     rate = len(demand) / (time.perf_counter() - start)
-    table("6. Speed on this machine (one process)", ["Measure", "Result"],
+    table("7. Speed on this machine (one process)", ["Measure", "Result"],
           [[f"Plan one SKU ({len(METHODS)} forecasts, 12-fold backtest)", f"{per_sku * 1000:.1f} ms"],
            ["Simulation", f"{rate:,.0f} SKU-days per second"]])
 
@@ -217,6 +232,7 @@ def main():
     cleaning_check(cases)
     simulated = policy_check(cases, repeats)
     wrong_cost_check(cases, repeats)
+    slower_supplier_check(cases, repeats)
     speed_check(cases)
     print(f"\n{simulated:,} SKU-days simulated in section 4. "
           f"Whole run: {time.perf_counter() - start:.0f} s.")

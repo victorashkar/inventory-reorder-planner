@@ -39,6 +39,16 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(later[230], sold)
         self.assertLess(later[230], 1000)
 
+    def test_slower_supplier_means_later_deliveries(self):
+        now, future = situation([10.0] * 300, lead_days=(10, 10, 10)), [10.0] * 120
+        for slower, lead in ((1.0, 10), (1.5, 15)):
+            trace = []
+            evaluate.replay(now, future, "demand_spread", warmup=0, trace=trace, slower=slower)
+            ordered = [day for day, record in enumerate(trace) if record.ordered]
+            received = [day for day, record in enumerate(trace) if record.received]
+            with self.subTest(slower):
+                self.assertEqual(received[0] - ordered[0], lead)
+
     def test_same_seed_repeats_and_other_seed_differs(self):
         now, future = situation(noisy()), noisy(5, 150)
         first = evaluate.replay(now, future, "forecast_error", seeds=[1])

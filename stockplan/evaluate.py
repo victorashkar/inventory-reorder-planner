@@ -15,7 +15,7 @@ WARMUP = 60  # days run first and not counted, so that the starting stock does n
 
 def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
            replan_days: int = 28, warmup: int = WARMUP, trace=None,
-           lost_sale_cost: Optional[float] = None) -> Result:
+           lost_sale_cost: Optional[float] = None, slower: float = 1.0) -> Result:
     """Run one policy over `future`, re-planning as sales become known.
 
     The plan is remade every `replan_days` days from what was sold up to the day
@@ -26,7 +26,8 @@ def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
     every seed, one after the other.
     Every policy starts with the same stock: lead time plus two weeks of demand.
     A lost sale is charged `lost_sale_cost`, by default what the planner assumes;
-    a different value tests a planner that is wrong about it.
+    a different value tests a planner that is wrong about it. `slower` stretches
+    every delivery time drawn, for a supplier that is slower than its record.
     """
     if len(future) <= warmup:
         raise ValueError(f"the replay must be longer than the {warmup} days that are run "
@@ -55,7 +56,7 @@ def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
             return rules[block]
 
         results.append(simulate(
-            now.item, future, rule_for, lambda: rng.choice(now.lead_days), start,
+            now.item, future, rule_for, lambda: round(rng.choice(now.lead_days) * slower), start,
             now.holding_rate, warmup=warmup, trace=days,
             lost_sale_cost=now.lost_sale_cost if lost_sale_cost is None else lost_sale_cost))
         if trace is not None:
