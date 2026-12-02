@@ -105,12 +105,14 @@ flowchart LR
     S[settings.py] --> P
     P --> L[planner.py<br>seven policies]
     A[forecast.py, accuracy.py] --> L
-    Y[safety_stock.py, policy.py] --> L
-    L --> O[orders.py]
+    Y[safety_stock.py, policy.py, discounts.py] --> L
+    L --> O[orders.py, joint.py, budget.py]
+    L --> G[slow_stock.py]
     L --> X[explain.py]
-    L --> T[tradeoff.py]
+    L --> T[tradeoff.py, compare.py, plan_table.py]
     L --> E[evaluate.py, simulate.py]
     O --> W[web/ and cli.py]
+    G --> W
     X --> W
     T --> W
     E --> W
@@ -132,7 +134,8 @@ flowchart LR
 - In the replay, plans are remade from sales, as a real planner would see them. But on the
   Replay page the history before the replay was cleaned with all days known, so a stockout day
   shortly before the replay may be filled in with days that came after it.
-- Delivery times are drawn from the records the planner learned from, so a supplier that
-  suddenly gets slower is not tested. A delivery is never partial.
+- Delivery times in the replay are drawn from the supplier's record. The benchmark tests a
+  supplier that becomes slower, but the planner does not notice it and learn. A delivery is
+  never partial.
 - The web pages are for one person on their own computer: no login, one data set at a time,
   Flask's development server.
