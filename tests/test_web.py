@@ -133,7 +133,9 @@ class DataPageTests(LoadedApp):
                 ({"sales": self.SALES + "2024-02-01,GHOST,1,1\n"}, "sales.csv line 32"),
                 ({"items": "sku\nA\n"}, "missing columns"),
                 ({"deliveries": self.DELIVERIES.replace("S,", "T,")}, "no deliveries recorded"),
-                ({"sales": ""}, "sales.csv: missing columns")):
+                ({"sales": ""}, "sales.csv: missing columns"),
+                ({"price_breaks": "sku,min_quantity,unit_cost\nMINE,10,999\n"},
+                 "price_breaks.csv: MINE: a price break must")):
             answer = self.upload(**{**good, **change})
             with self.subTest(words):
                 self.assertEqual(answer.status_code, 400)
@@ -148,6 +150,7 @@ class DataPageTests(LoadedApp):
 
     def test_empty_files_to_fill_in(self):
         self.assertEqual(self.page("/template/stock.csv"), "sku,on_hand,on_order\n")
+        self.assertIn("price_breaks.csv (optional: lower unit costs", self.page("/data"))
         self.page("/template/secrets.csv", 404)
 
     def test_too_large(self):

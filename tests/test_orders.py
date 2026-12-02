@@ -1,5 +1,6 @@
 import io
 import unittest
+from dataclasses import replace
 
 from stockplan.models import Item
 from stockplan.orders import by_urgency, days_until_empty, propose, write_csv
@@ -53,6 +54,10 @@ class ProposalTests(unittest.TestCase):
         self.assertEqual([(p.status, p.on_hand) for p in found],
                          [("late", 20), ("late", 60), ("order", 100), ("wait", 101),
                           ("excess", 5000)])
+
+    def test_value_at_the_discounted_price(self):
+        cheaper = replace(ITEM, price_breaks=((48, 4.5),))
+        self.assertEqual(propose(cheaper, PLAN, 8, 100, 0).value, 48 * 4.5)
 
     def test_csv(self):
         out = io.StringIO()

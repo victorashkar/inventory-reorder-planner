@@ -39,7 +39,11 @@ class Item:
 
     def price_for(self, quantity: float) -> float:
         """Unit cost of an order of this size: the price of the biggest break reached."""
-        return [cost for least, cost in self.prices if least <= quantity][-1]
+        cost = self.unit_cost
+        for least, price in sorted(self.price_breaks):
+            if least <= quantity:
+                cost = price
+        return cost
 
     @property
     def unit_margin(self) -> float:

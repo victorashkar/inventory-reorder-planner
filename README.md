@@ -62,6 +62,7 @@ python benchmark.py                   # reproduce docs/RESULTS.md
 | `deliveries.csv` | supplier, ordered, received |
 | `stock.csv` | sku, on_hand, on_order (optional; needed for orders) |
 | `open_orders.csv` | sku, quantity, due (optional; must add up to on_order) |
+| `price_breaks.csv` | sku, min_quantity, unit_cost (optional; every unit of an order of at least min_quantity costs unit_cost) |
 
 Dates are written 2024-01-31. Files are UTF-8, including those saved by Excel as "CSV UTF-8".
 

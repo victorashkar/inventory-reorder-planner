@@ -35,6 +35,12 @@ CREATE TABLE IF NOT EXISTS stock (
     on_hand  INTEGER NOT NULL CHECK (on_hand >= 0),
     on_order INTEGER NOT NULL CHECK (on_order >= 0)
 );
+CREATE TABLE IF NOT EXISTS price_breaks (
+    sku          TEXT NOT NULL REFERENCES items(sku),
+    min_quantity INTEGER NOT NULL CHECK (min_quantity > 1),
+    unit_cost    REAL NOT NULL CHECK (unit_cost > 0),
+    PRIMARY KEY (sku, min_quantity)
+);
 CREATE TABLE IF NOT EXISTS open_orders (
     sku      TEXT NOT NULL REFERENCES items(sku),
     quantity INTEGER NOT NULL CHECK (quantity > 0),
@@ -64,6 +70,8 @@ PLAIN_WORDS = {
     "units >= 0": "units cannot be negative",
     "in_stock IN": "in_stock must be 0 or 1",
     "UNIQUE constraint failed: stock": "this sku is listed twice",
+    "UNIQUE constraint failed: price_breaks": "this sku already has a break at this quantity",
+    "min_quantity > 1": "min_quantity must be above 1",
     "on_hand >= 0": "on_hand cannot be negative",
     "on_order >= 0": "on_order cannot be negative",
     "received >= ordered": "received is before ordered",
@@ -126,9 +134,14 @@ COLUMNS = {
     "deliveries": {"supplier": _name, "ordered": _day, "received": _day},
     "stock": {"sku": _name, "on_hand": _whole, "on_order": _whole},
     "open_orders": {"sku": _name, "quantity": _whole, "due": _day},
+    "price_breaks": {"sku": _name, "min_quantity": _whole, "unit_cost": _number},
 }
-# Files that may be missing: they are only needed to propose orders.
-OPTIONAL = ("stock", "open_orders")
+# Files that may be missing, and what they add.
+OPTIONAL = {
+    "stock": "needed for orders",
+    "open_orders": "due dates of what is on order",
+    "price_breaks": "lower unit costs for big orders",
+}
 
 
 def load_csv(db: sqlite3.Connection, table: str, path) -> int:
@@ -183,6 +196,10 @@ def load_folder(db: sqlite3.Connection, folder) -> dict[str, int]:
     _check_calendar(db)
     if "open_orders" in counts:
         _check_open_orders(db)
+    try:
+        get_items(db)
+    except ValueError as error:
+        raise DataError(f"price_breaks.csv: {error}") from None
     return counts
 
 
@@ -234,9 +251,12 @@ def stock_levels(db: sqlite3.Connection) -> dict[str, tuple[int, int]]:
 
 
 def get_items(db: sqlite3.Connection) -> list[Item]:
+    breaks = {}
+    for sku, least, cost in db.execute("SELECT sku, min_quantity, unit_cost FROM price_breaks"):
+        breaks.setdefault(sku, []).append((least, cost))
     rows = db.execute("SELECT sku, supplier, unit_cost, unit_price, order_cost, "
                       "pack_size, min_order FROM items ORDER BY sku")
-    return [Item(*row) for row in rows]
+    return [Item(*row, tuple(sorted(breaks.get(row[0], ())))) for row in rows]
 
 
 # The recursive part lists every calendar day, so a day with no sales row

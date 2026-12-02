@@ -28,7 +28,7 @@ class Proposal:
 
     @property
     def value(self) -> float:
-        return self.quantity * self.item.unit_cost
+        return self.quantity * self.item.price_for(self.quantity)
 
 
 STATUS = {  # in the order a planner should look at them

@@ -31,7 +31,7 @@ class LoadTests(Base):
         write_dataset(self.folder, skus=3, days=30)
         self.assertEqual(dbm.load_folder(self.db, self.folder),
                          {"items": 3, "sales": 90, "deliveries": 240, "stock": 3,
-                          "open_orders": 0})
+                          "open_orders": 0, "price_breaks": 1})
         self.assertEqual([i.sku for i in dbm.get_items(self.db)],
                          ["SKU001", "SKU002", "SKU003"])
 
@@ -207,6 +207,27 @@ class OpenOrderTests(Base):
             self.db = dbm.connect()
             with self.subTest(rows), self.assertRaisesRegex(dbm.DataError, words):
                 self.orders(rows)
+
+
+class PriceBreakTests(Base):
+    def test_breaks_belong_to_their_item(self):
+        self.load("items", ITEMS + "A,S,8,12,20,1,1\nB,S,8,12,20,1,1\n")
+        self.load("price_breaks", "sku,min_quantity,unit_cost\nA,500,7.5\nA,100,7.8\n")
+        a, b = dbm.get_items(self.db)
+        self.assertEqual((a.price_breaks, b.price_breaks), (((100, 7.8), (500, 7.5)), ()))
+
+    def test_bad_breaks_are_explained(self):
+        write_dataset(self.folder, skus=2, days=30)
+        head = "sku,min_quantity,unit_cost\n"
+        for rows, words in (("SKU001,1,1.0", "min_quantity must be above 1"),
+                            ("SKU001,50,1.0\nSKU001,50,0.9", "already has a break"),
+                            ("SKU001,50,9999", "price break must"),
+                            ("GHOST,50,1.0", "not in items.csv")):
+            (self.folder / "price_breaks.csv").write_text(head + rows + "\n")
+            self.db.close()
+            self.db = dbm.connect()
+            with self.subTest(rows), self.assertRaisesRegex(dbm.DataError, words):
+                dbm.load_folder(self.db, self.folder)
 
 
 class UnreadableFileTests(Base):
