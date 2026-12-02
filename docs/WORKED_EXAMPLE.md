@@ -78,3 +78,25 @@ cheapest order at that price is the smallest one that gets it. Holding more stoc
 215.40 a year more, ordering less often saves 119.65, and the lower price saves 730.
 The order becomes **504 units**; the reorder point does not change, because it depends
 on demand during the delivery time, not on the order size.
+
+## 8. An open order, a joint order and a budget
+
+Back at the list price: reorder point 147.3, orders of 276, 9 days to deliver, 10 sold a day.
+
+**An open order that comes too late.** 60 on hand and 100 on order, due in 7 days. The position
+is 160, above 147.3, so no new order. But 60 units last 6 days, and the open order comes on day
+7: the shelf is empty for a day. A new order would come only after 9 days, so the only help is
+to **chase** the supplier. Had the 100 been due in 5 days, 10 would be left on day 5, then 110,
+lasting 5 + 11 = 16 days: no problem.
+
+**A joint order.** The supplier gets an order today anyway, and one delivery from it costs 30.
+The item has a position of 170, so it would reach 147.3 in (170 - 147.3) / 10 = 2.27 days.
+Ordering it now holds 276 units for 2.27 days longer: 276 x 8 x 0.25 x 2.27 / 365 = **3.43**,
+much less than a delivery of 30, so it is **added**. With a position of 400 it would be due
+only in 25 days, beyond the two-week window, and it waits.
+
+**A budget of 2,500.** Two orders of 276 units, 2,208 each. The more urgent is paid in full;
+292 is left. 292 / 8 = 36.5 units, so 3 packs of 12 = 36 units, 288. The second item has a
+position of 120; it needs more than 147.3 - 120 = 27.3 units to get above its reorder point,
+and 36 is more, so it is **cut to 36**. With 200 left over it would get 24 units, too few to
+lift it above the reorder point, and it would wait.

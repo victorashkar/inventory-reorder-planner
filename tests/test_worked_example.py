@@ -5,7 +5,9 @@ from dataclasses import replace
 from statistics import mean, stdev
 
 from stockplan import safety_stock as ss
+from stockplan.budget import within_budget
 from stockplan.discounts import options
+from stockplan.joint import add_to_joint_orders, extra_holding
 from stockplan.models import Item
 from stockplan.orders import propose
 from stockplan.planner import Plan
@@ -52,6 +54,33 @@ class WorkedExample(unittest.TestCase):
                 (80, 0, "late", 276)):
             found = propose(ITEM, plan, 9, on_hand, on_order)
             self.assertEqual((found.status, found.quantity), (status, quantity))
+
+
+class OrdersOfTheDay(unittest.TestCase):
+    plan = Plan("smoothing", 10.0, 47.3, FixedQuantity(147.3, 276))
+
+    def test_open_order_that_comes_too_late(self):
+        late = propose(ITEM, self.plan, 9, 60, 100, [(7, 100)])
+        self.assertEqual((late.status, late.quantity, late.days_left), ("chase", 0, 6))
+        self.assertEqual(propose(ITEM, self.plan, 9, 60, 100, [(5, 100)]).days_left, 16)
+
+    def test_joint_order(self):
+        def today(position):
+            due = propose(Item("OTHER", "S", 8, 12, 20), self.plan, 9, 0, 0)
+            soon = propose(ITEM, self.plan, 9, position, 0)
+            return add_to_joint_orders([due, soon], {"OTHER": self.plan, "EXAMPLE": self.plan},
+                                       {"S": 30}, 0.25)[1]
+        self.assertAlmostEqual(extra_holding(propose(ITEM, self.plan, 9, 170, 0), self.plan,
+                                             0.25), 3.43, places=2)
+        self.assertEqual((today(170).status, today(170).quantity), ("add", 276))
+        self.assertEqual(today(400).status, "wait")
+
+    def test_budget(self):
+        urgent = propose(ITEM, self.plan, 9, 0, 0)
+        second = propose(ITEM, self.plan, 9, 120, 0)
+        self.assertEqual((urgent.value, second.value), (2208, 2208))
+        self.assertEqual([f.quantity for f in within_budget([urgent, second], 2500)], [276, 36])
+        self.assertEqual([f.quantity for f in within_budget([urgent, second], 2408)], [276, 0])
 
 
 if __name__ == "__main__":
