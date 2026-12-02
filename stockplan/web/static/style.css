@@ -35,6 +35,7 @@ thead th { color: var(--quiet); font-weight: 600; }
 th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
 form { margin: 12px 0; }
 label { display: block; margin: 8px 0; }
+form.inline label { display: inline-block; margin: 4px 16px 4px 0; }
 input, select, button { font: inherit; padding: 4px 8px; }
 .error { color: var(--bad); border-left: 4px solid var(--bad); padding: 4px 12px; }
 dd.note { font-size: 15px; margin-bottom: 8px; }

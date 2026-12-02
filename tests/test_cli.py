@@ -47,6 +47,12 @@ class CliTests(unittest.TestCase):
                 self.assertEqual((code, err), (0, ""))
                 self.assertEqual(out.count("SKU"), 5)
 
+    def test_plan_csv(self):
+        target = Path(self.db).parent / "plan.csv"
+        self.assertEqual(call("plan", "--db", self.db, "--csv", target)[0], 0)
+        lines = target.read_text().splitlines()
+        self.assertEqual((len(lines), lines[0].split(",")[:3]), (6, ["sku", "supplier", "abc"]))
+
     def test_plan_rejects_impossible_service(self):
         for service in (1.5, 0):
             code, _, err = call("plan", "--db", self.db, "--service", service)

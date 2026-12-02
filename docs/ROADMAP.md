@@ -64,5 +64,5 @@ important first. Done items stay listed so the order of work can be followed.
 ## 7. Web pages
 
 - [ ] Replay of all items, with progress, not one at a time.
-- [ ] Sort and filter the plan; export it.
+- [x] Sort and filter the plan; export it.
 - [ ] Compare two settings side by side before saving.

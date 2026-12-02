@@ -27,7 +27,7 @@ taken, add `--port 8001`.)
 
 | Page | What it is for |
 |---|---|
-| Plan | every item: class, demand pattern, forecast, safety stock, reorder level, order size |
+| Plan | every item: class, demand pattern, forecast, safety stock, reorder level, order size; sort, filter, CSV |
 | an item | chart of sales and forecast, each step of its calculation, all forecasts compared |
 | Orders | what to order today, most urgent first, open orders to chase, fit to a budget, CSV download |
 | Slow stock | dead, slow and spoiling stock, and the money above what the policy would hold |
@@ -44,7 +44,7 @@ The same planning code without Flask, standard library only:
 python -m stockplan generate          # write synthetic CSV files to data/
 python -m stockplan load              # check them and load them into stock.db
 python -m stockplan classes           # ABC, XYZ and demand pattern of each item
-python -m stockplan plan              # safety stock, reorder level, order size
+python -m stockplan plan              # safety stock, reorder level, order size (--csv FILE)
 python -m stockplan orders            # what to order today (--csv FILE, --budget MONEY)
 python -m stockplan slow              # dead, slow and spoiling stock
 python -m stockplan explain SKU001    # each step of one item's calculation

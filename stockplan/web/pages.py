@@ -10,11 +10,13 @@ from .. import database as dbm
 from .. import settings as st
 from ..accuracy import compare_methods
 from ..budget import within_budget
-from ..classify import abc_classes, demand_pattern, xyz_class
+from ..classify import demand_pattern
 from ..evaluate import WARMUP, replay
 from ..explain import METHOD_WORDS, explain
 from ..forecast import METHODS, moving_average
 from ..orders import STATUS, write_csv
+from ..plan_table import SORTS, plan_rows, select
+from ..plan_table import write_csv as write_plan_csv
 from ..planner import POLICIES, POLICY_WORDS, protection_days
 from ..portfolio import (ItemNotFound, find, proposals, situations, split_for_replay,
                          stock_health)
@@ -33,21 +35,37 @@ def every_page():
     return {"loaded": loaded, "source": st.load_source(database()) if loaded else None}
 
 
+TABLE_FILTERS = ("sort", "abc", "pattern", "supplier")
+
+
+def chosen_rows():
+    """The plan rows the filters in the address ask for, and every row."""
+    rows = plan_rows(database(), st.load(database()))
+    wanted = {name: request.args.get(name, "") for name in TABLE_FILTERS}
+    wanted["sort"] = wanted["sort"] or "item"
+    return select(rows, **wanted), rows, wanted
+
+
 @blueprint.get("/")
 def overview():
     if not has_data():
         return render_template("welcome.html")
-    db, settings = database(), st.load(database())
-    classes = {sku: (label, revenue) for sku, revenue, label in abc_classes(db)}
-    rows = []
-    for now in situations(db, settings):
-        label, revenue = classes[now.item.sku]
-        rows.append({"now": now, "plan": POLICIES[settings.policy](now), "abc": label,
-                     "revenue": revenue, "xyz": xyz_class(now.demand),
-                     "pattern": demand_pattern(now.demand).name})
-    stock_value = sum(row["plan"].safety_stock * row["now"].item.unit_cost for row in rows)
-    return render_template("overview.html", rows=rows, settings=settings,
-                           stock_value=stock_value)
+    shown, rows, wanted = chosen_rows()
+    choices = {"abc": sorted({row.abc for row in rows}),
+               "pattern": sorted({row.pattern for row in rows}),
+               "supplier": sorted({row.now.item.supplier for row in rows})}
+    return render_template("overview.html", rows=shown, total=len(rows),
+                           settings=st.load(database()), wanted=wanted, sorts=SORTS,
+                           choices=choices, stock_value=sum(row.safety_value for row in shown))
+
+
+@blueprint.get("/plan.csv")
+def plan_csv():
+    if not has_data():
+        return redirect(url_for("pages.overview"))
+    out = io.StringIO()
+    write_plan_csv(chosen_rows()[0], out)
+    return csv_file(out.getvalue(), "plan.csv")
 
 
 SHOWN_DAYS = 120  # history on the item page

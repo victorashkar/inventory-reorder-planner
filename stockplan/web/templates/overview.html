@@ -2,10 +2,20 @@
 {% block main %}
 <h1>Reorder plan</h1>
 <dl class="tiles">
-  <div><dt>Items</dt><dd>{{ rows|length }}</dd></div>
+  <div><dt>Items</dt><dd>{{ rows|length }}{% if rows|length != total %} of {{ total }}{% endif %}</dd></div>
   <div><dt>Policy</dt><dd>{{ settings.policy }}</dd></div>
   <div><dt>Money in safety stock</dt><dd>{{ stock_value|money }}</dd></div>
 </dl>
+<form method="get" class="inline">
+  <label>Sort by <select name="sort">{% for name in sorts %}
+    <option {{ "selected" if name == wanted.sort }}>{{ name }}</option>{% endfor %}</select></label>
+  {% for name, label in (("abc", "Class"), ("pattern", "Demand pattern"), ("supplier", "Supplier")) %}
+  <label>{{ label }} <select name="{{ name }}"><option value="">all</option>{% for value in choices[name] %}
+    <option {{ "selected" if value == wanted[name] }}>{{ value }}</option>{% endfor %}</select></label>
+  {% endfor %}
+  <button>Show</button>
+</form>
+<p><a href="{{ url_for('pages.plan_csv', **wanted) }}">Download these rows as CSV</a></p>
 <p class="note">Choose an item to see its forecast and how each number came out.</p>
 <div class="scroll"><table>
   <caption>Classes: A, B, C by revenue; X, Y, Z by how much weekly demand varies.</caption>

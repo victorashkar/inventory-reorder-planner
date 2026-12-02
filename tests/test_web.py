@@ -3,6 +3,7 @@
 import contextlib
 import csv
 import io
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,7 @@ from stockplan import settings as st
 from stockplan.cli import main
 from stockplan.evaluate import replay
 from stockplan.explain import METHOD_WORDS
+from stockplan.plan_table import plan_rows
 from stockplan.planner import POLICIES
 from stockplan.portfolio import find, situations, split_for_replay
 from stockplan.synthetic import write_dataset
@@ -102,6 +104,24 @@ class OverviewTests(LoadedApp):
     def test_item_that_never_sold(self):
         self.change("UPDATE sales SET units = 0 WHERE sku = 'SKU002'")
         self.assertIn("never", self.page("/"))
+
+    def test_filter_and_sort(self):
+        db = dbm.connect(self.path)
+        rows = plan_rows(db, st.Settings())
+        db.close()
+        label = max(rows, key=lambda row: row.revenue).abc
+        shown = [row.now.item.sku for row in sorted(rows, key=lambda row: -row.revenue)
+                 if row.abc == label]
+        text = self.page(f"/?sort=revenue&abc={label}")
+        self.assertEqual(re.findall(r'href="/item/(SKU\d+)"', text), shown)
+        self.assertIn(f"<dd>{len(shown)} of 5</dd>", text)
+        self.assertIn("<option selected>revenue</option>", text)
+        exported = csv.DictReader(io.StringIO(self.page(f"/plan.csv?sort=revenue&abc={label}")))
+        self.assertEqual([row["sku"] for row in exported], shown)
+
+    def test_wrong_sort(self):
+        self.assertIn("cannot sort by", self.page("/?sort=colour", 400))
+        self.assertIn("<dd>0 of 5</dd>", self.page("/?pattern=nothing"))
 
 
 class DataPageTests(LoadedApp):

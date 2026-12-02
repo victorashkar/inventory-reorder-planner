@@ -13,6 +13,8 @@ from .evaluate import combine, replay
 from .explain import explain
 from .forecast import METHODS
 from .orders import write_csv
+from .plan_table import plan_rows
+from .plan_table import write_csv as write_plan_csv
 from .planner import POLICIES, protection_days
 from .portfolio import (cleaned_demand, find, proposals, situations, split_for_replay,
                         stock_health)
@@ -65,26 +67,33 @@ def cmd_classes(args):
     print_table(["sku", "revenue", "abc", "xyz", "pattern"], rows)
 
 
-def read_situations(db, args):
-    """Situations with the saved settings, or one service target for every SKU."""
+def read_settings(db, args):
+    """The saved settings, or one service target for every SKU."""
     settings = load_settings(db)
     if args.service is not None:
         settings = replace(settings, service_a=args.service, service_b=args.service,
                            service_c=args.service)
-    return situations(db, settings)
+    return settings
+
+
+def read_situations(db, args):
+    return situations(db, read_settings(db, args))
 
 
 def cmd_plan(args):
     db = open_database(args)
-    rows = []
-    for now in read_situations(db, args):
-        plan = POLICIES[args.policy](now)
-        rows.append([now.item.sku, plan.method, f"{now.service:.0%}", plan.daily_demand,
-                     now.lead.mean, plan.safety_stock,
-                     plan.rule.level, plan.rule.order_words])
+    rows = plan_rows(db, replace(read_settings(db, args), policy=args.policy))
     db.close()
-    print_table(["sku", "forecast", "service", "per day", "lead days",
-                 "safety stock", "level", "order"], rows)
+    if args.csv:
+        with open(args.csv, "w", newline="", encoding="utf-8") as handle:
+            write_plan_csv(rows, handle)
+        print(f"Wrote {len(rows)} rows to {args.csv}")
+        return
+    print_table(["sku", "forecast", "service", "per day", "lead days", "safety stock", "level",
+                 "order"],
+                [[row.now.item.sku, row.plan.method, f"{row.now.service:.0%}",
+                  row.plan.daily_demand, row.now.lead.mean, row.plan.safety_stock,
+                  row.plan.rule.level, row.plan.rule.order_words] for row in rows])
 
 
 def cmd_explain(args):
@@ -216,6 +225,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = add("plan", cmd_plan, "safety stock, reorder point and order size per SKU")
     sub.add_argument("--policy", choices=POLICIES, default="forecast_error")
     sub.add_argument("--service", type=float, help="target such as 0.95 for all SKUs")
+    sub.add_argument("--csv", help="write the plan to this CSV file instead")
     sub = add("orders", cmd_orders, "what to order today, most urgent first")
     sub.add_argument("--csv", help="write every item to this CSV file instead")
     sub.add_argument("--budget", type=float, help="money available; the most urgent are paid first")
