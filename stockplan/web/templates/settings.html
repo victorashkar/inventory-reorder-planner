@@ -15,7 +15,7 @@
                           ("ordering_cost", "Ordering, a year"), ("cost", "Holding + ordering, a year")) %}
   <tr><th scope="row">{{ label }}</th>
     <td class="n">{{ old[name]|money }}</td><td class="n">{{ new[name]|money }}</td>
-    <td class="n">{{ "%+.2f"|format(new[name] - old[name]) }}</td></tr>
+    <td class="n">{{ (new[name] - old[name])|signed }}</td></tr>
   {% endfor %}</tbody>
 </table></div>
 <p class="note">Textbook yearly costs of the rules, not a simulation: they leave out lost sales
@@ -28,7 +28,7 @@ and discounts. Use the Replay page to see stockouts.</p>
   <tbody>{% for change in changes %}
   <tr><th scope="row"><a href="{{ url_for('pages.item', sku=change.sku) }}">{{ change.sku }}</a></th>
     <td class="n">{{ change.level_before|number }}</td><td class="n">{{ change.level_after|number }}</td>
-    <td class="n">{{ "%+.2f"|format(change.safety_value_change) }}</td></tr>{% endfor %}</tbody>
+    <td class="n">{{ change.safety_value_change|signed }}</td></tr>{% endfor %}</tbody>
 </table></div>
 {% endif %}
 {% endif %}

@@ -20,7 +20,7 @@ def create_app(db_path: str = "stock.db") -> Flask:
     app.register_error_handler(ValueError, bad_input)
     app.register_error_handler(HTTPException, http_error)
     app.jinja_env.filters.update(money="{:,.2f}".format, number="{:,.1f}".format,
-                                 percent="{:.1%}".format)
+                                 percent="{:.1%}".format, signed="{:+,.2f}".format)
     return app
 
 

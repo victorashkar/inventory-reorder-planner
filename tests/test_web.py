@@ -223,6 +223,11 @@ class SettingsPageTests(LoadedApp):
         db.close()
         self.assertEqual(saved, st.Settings())  # nothing was saved
         self.assertIn(f'<td class="n">{before.safety_value:,.2f}</td>', answer.text)
+        db = dbm.connect(self.path)
+        after = summarize(plan_rows(db, st.Settings("forecast_error", 0.995, 0.95, 0.805, 0.3,
+                                                    1.5)), 0.3)
+        db.close()
+        self.assertIn(f'<td class="n">{after.cost - before.cost:+,.2f}</td>', answer.text)
         self.assertIn("Items whose safety stock changes most", answer.text)
 
     def test_compare_wrong_entry(self):
