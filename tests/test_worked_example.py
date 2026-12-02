@@ -1,9 +1,11 @@
 """The numbers of docs/WORKED_EXAMPLE.md."""
 
 import unittest
+from dataclasses import replace
 from statistics import mean, stdev
 
 from stockplan import safety_stock as ss
+from stockplan.discounts import options
 from stockplan.models import Item
 from stockplan.orders import propose
 from stockplan.planner import Plan
@@ -33,6 +35,13 @@ class WorkedExample(unittest.TestCase):
         service = ss.service_from_costs(276, 3650, ITEM.unit_margin, 2)
         self.assertAlmostEqual(service, 0.964, places=3)
         self.assertAlmostEqual(ss.for_cycle_service(self.spread, service), 51.6, places=1)
+
+    def test_quantity_discount(self):
+        cheaper = replace(ITEM, price_breaks=((500, 7.8),))
+        found = options(cheaper, 10, 0.25, 900)
+        self.assertEqual([(o.quantity, round(o.yearly_cost, 2)) for o in found],
+                         [(276, 29740.49), (504, 29106.24)])
+        self.assertAlmostEqual(economic_order_quantity(10, 20, 7.8, 0.25), 273.6, places=1)
 
     def test_what_to_do_today(self):
         safety = ss.for_cycle_service(self.spread, 0.95)

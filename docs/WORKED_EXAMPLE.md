@@ -62,3 +62,19 @@ Reorder point at 95% cycle service = 100 + 47.3 = **147.3**.
 | 90 | 100 | 190 | wait: the open order counts |
 | 120 | 0 | 120 | order 276 |
 | 80 | 0 | 80 | order 276, late: 9 days need 90 units, the shelf is empty first |
+
+## 7. A quantity discount
+
+The supplier now offers 7.80 instead of 8.00 for every unit of an order of 500 or more.
+Is the bigger order worth it? Compare the yearly cost of buying, ordering and holding:
+
+| Order | Price | Buying | Ordering | Holding | Year |
+|---|---|---|---|---|---|
+| 276 (the EOQ above) | 8.00 | 3,650 x 8 = 29,200 | 3,650 / 276 x 20 = 264.49 | 276 / 2 x 2 = 276.00 | **29,740.49** |
+| 504 (500 in packs of 12) | 7.80 | 3,650 x 7.8 = 28,470 | 3,650 / 504 x 20 = 144.84 | 504 / 2 x 1.95 = 491.40 | **29,106.24** |
+
+The EOQ at 7.80 is square root of (2 x 3,650 x 20 / 1.95) = 273.6, below 500, so the
+cheapest order at that price is the smallest one that gets it. Holding more stock costs
+215.40 a year more, ordering less often saves 119.65, and the lower price saves 730.
+The order becomes **504 units**; the reorder point does not change, because it depends
+on demand during the delivery time, not on the order size.
