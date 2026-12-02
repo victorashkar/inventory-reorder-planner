@@ -27,7 +27,7 @@ def situations(db: sqlite3.Connection, settings: Settings) -> list[Situation]:
         result.append(Situation(item, cleaned_demand(db, item.sku), leads[item.supplier],
                                 days[item.supplier],
                                 settings.service_for(classes[item.sku]),
-                                settings.holding_rate))
+                                settings.holding_rate, settings.lost_sale_multiple))
     if not any(now.demand for now in result):
         raise ValueError("there are no sales to plan from")
     return result

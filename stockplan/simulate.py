@@ -39,7 +39,7 @@ class Result:
     on_hand_days: float     # units on hand added up over all days
     holding_cost: float
     order_cost: float
-    lost_margin: float
+    lost_sales: float       # cost of demand that found no stock
     discount: float = 0.0   # saved by paying less than the list price
 
     @property
@@ -56,13 +56,15 @@ class Result:
 
     @property
     def total_cost(self) -> float:
-        return self.holding_cost + self.order_cost + self.lost_margin - self.discount
+        return self.holding_cost + self.order_cost + self.lost_sales - self.discount
 
 
 def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_stock: float,
              holding_rate: float = 0.25, backorders: bool = False, warmup: int = 0,
-             trace: Optional[list] = None) -> Result:
+             trace: Optional[list] = None, lost_sale_cost: Optional[float] = None) -> Result:
     """Run one item through `demand`.
+
+    lost_sale_cost     what a unit of lost demand costs; the margin if not given
 
     rule_for(day)      returns the reorder rule in force that day
     draw_lead_time()   returns the delivery time of the next order, in days
@@ -126,6 +128,7 @@ def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_st
         on_hand_days=on_hand_sum,
         holding_cost=on_hand_sum * item.unit_cost * holding_rate / 365,
         order_cost=orders * item.order_cost,
-        lost_margin=0.0 if backorders else short * item.unit_margin,
+        lost_sales=0.0 if backorders else short * (
+            item.unit_margin if lost_sale_cost is None else lost_sale_cost),
         discount=discount,
     )

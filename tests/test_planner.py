@@ -55,6 +55,15 @@ class PlannerTests(unittest.TestCase):
                 self.assertEqual(plan.rule.quantity,
                                  math.ceil(plan.daily_demand * 20 - plan.safety_stock))
 
+    def test_dearer_lost_sales_raise_the_cost_balance_service(self):
+        now = situation(noisy())
+        plans = [POLICIES["cost_balance"](replace(now, lost_sale_multiple=m)) for m in (1, 3)]
+        self.assertLess(plans[0].service, plans[1].service)
+        # 1 - h Q / (h Q + 3 x margin x D): margin 4, so three times as much at risk.
+        hold = 5 * 0.25 * plans[1].rule.quantity
+        self.assertAlmostEqual(plans[1].service,
+                               1 - hold / (hold + 12 * plans[1].daily_demand * 365))
+
     def test_weekly_review_also_covers_the_week(self):
         now = situation([10] * 400, lead_days=(9, 9, 9))
         self.assertAlmostEqual(POLICIES["weekly_review"](now).rule.target, 160)

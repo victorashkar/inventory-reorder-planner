@@ -33,7 +33,7 @@ taken, add `--port 8001`.)
 | Replay | one item under every policy over past months: stockouts, stock, costs, chart |
 | Service cost | what each percent of service costs in stock and saves in lost sales |
 | Data | load your own CSV files; a wrong row is named and nothing is replaced |
-| Settings | policy, service target per class, holding cost |
+| Settings | policy, service target per class, holding cost, cost of a lost sale |
 
 ## Command line
 
@@ -75,7 +75,7 @@ Dates are written 2024-01-31. Files are UTF-8, including those saved by Excel as
 | `demand_spread` | average + z x spread of daily demand | EOQ | steady demand |
 | `forecast_error` | best forecast + z x its measured error | EOQ | the default |
 | `fill_rate` | best forecast + safety stock for a fill rate | EOQ | the target is a share of units |
-| `cost_balance` | best forecast + safety stock from margin and holding cost | EOQ | a lost sale costs its margin |
+| `cost_balance` | best forecast + safety stock from holding cost and the cost of a lost sale | EOQ | that cost is known |
 | `resampled` | quantile of resampled past demand | EOQ | lumpy demand |
 | `weekly_review` | none, checked weekly | up to a target | the supplier takes orders on fixed days |
 

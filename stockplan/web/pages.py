@@ -131,7 +131,7 @@ def tradeoff():
     labels = [f"{point.service:.1%}" for point in points]
     chart = line_chart("Cost a year at each service level, all items", labels, [
         Series("holding safety stock", [point.holding_cost for point in points]),
-        Series("expected lost margin", [point.lost_margin for point in points], "series2"),
+        Series("expected cost of lost sales", [point.lost_sales for point in points], "series2"),
         Series("sum", [point.cost for point in points], "quiet")])
     return render_template("tradeoff.html", points=points, best=cheapest(points), chart=chart)
 
@@ -179,17 +179,19 @@ def whole_number(text: str, name: str) -> int:
 
 
 def settings_from(form) -> st.Settings:
-    """Settings typed as percent; a wrong entry raises ValueError with its name."""
-    def share(name):
+    """Settings from the form, shares typed as percent; a wrong entry raises
+    ValueError with its name."""
+    def number(name, scale=1.0):
         text = form.get(name, "").strip().rstrip("%")
         try:
-            return float(text) / 100
+            return float(text) * scale
         except ValueError:
             raise ValueError(f"{name.replace('_', ' ')}: {text!r} is not a number") from None
 
     return st.Settings(form.get("policy", ""),
-                       *(share(name) for name in ("service_a", "service_b", "service_c",
-                                                  "holding_rate")))
+                       *(number(name, 0.01) for name in ("service_a", "service_b", "service_c",
+                                                         "holding_rate")),
+                       number("lost_sale_multiple"))
 
 
 @blueprint.get("/settings")

@@ -13,13 +13,13 @@
 <p class="note">Each policy plans with what was known at the start and again every 28 days.
 The first {{ warmup }} days are run but not counted, so the table is about {{ counted }} days, averaged
 over {{ draws }} random draws of delivery times. Unmet demand is lost. Total cost is holding +
-ordering + lost margin - discount from price breaks.</p>
+ordering + lost sales - discount from price breaks.</p>
 {{ chart }}
 <div class="scroll"><table>
   <caption>Lowest total cost: {{ cheapest }}</caption>
   <thead><tr><th>Policy</th><th class="n">Fill rate</th><th class="n">Cycles without stockout</th>
     <th class="n">Days short</th><th class="n">Average stock</th><th class="n">Holding cost</th>
-    <th class="n">Ordering cost</th><th class="n">Lost margin</th><th class="n">Discount</th><th class="n">Total cost</th></tr></thead>
+    <th class="n">Ordering cost</th><th class="n">Lost sales</th><th class="n">Discount</th><th class="n">Total cost</th></tr></thead>
   <tbody>{% for name, r in results.items() %}
   <tr><th scope="row">{{ name }}</th><td class="n">{{ r.fill_rate|percent }}</td>
     <td class="n">{{ r.cycle_service|percent }}</td>
@@ -27,7 +27,7 @@ ordering + lost margin - discount from price breaks.</p>
     <td class="n">{{ r.average_on_hand|number }}</td>
     <td class="n">{{ (r.holding_cost / draws)|money }}</td>
     <td class="n">{{ (r.order_cost / draws)|money }}</td>
-    <td class="n">{{ (r.lost_margin / draws)|money }}</td>
+    <td class="n">{{ (r.lost_sales / draws)|money }}</td>
     <td class="n">{{ (r.discount / draws)|money }}</td>
     <td class="n">{{ (r.total_cost / draws)|money }}</td></tr>{% endfor %}</tbody>
 </table></div>

@@ -23,9 +23,13 @@ class HandWorkedTests(unittest.TestCase):
         self.assertEqual((result.cycles, result.clean_cycles), (1, 0))
         self.assertAlmostEqual(result.average_on_hand, (6 + 2 + 0 + 0 + 4) / 5)
         self.assertAlmostEqual(result.holding_cost, 12 * 10 * 0.001)
-        self.assertEqual((result.order_cost, result.lost_margin), (40, 36))
+        self.assertEqual((result.order_cost, result.lost_sales), (40, 36))
         self.assertAlmostEqual(result.total_cost, 76.12)
         self.assertAlmostEqual(result.fill_rate, 0.7)
+
+    def test_lost_sale_cost_replaces_the_margin(self):
+        result = run([4] * 5, FixedQuantity(4, 8), start=10, lost_sale_cost=15)
+        self.assertEqual(result.lost_sales, 6 * 15)
 
     def test_discount_is_taken_off_the_total(self):
         # The same days with every unit 1.00 cheaper from 8 on: two orders of 8 save 16.
@@ -51,7 +55,7 @@ class HandWorkedTests(unittest.TestCase):
         # Day 0: 5 owed, orders 10. Day 1: 10 received, 5 repay, 5 on the shelf.
         self.assertEqual(result.short, 5)
         self.assertEqual(result.average_on_hand, (0 + 0 + 5 + 0) / 4)
-        self.assertEqual(result.lost_margin, 0)
+        self.assertEqual(result.lost_sales, 0)
 
     def test_warmup_days_are_not_counted(self):
         result = run([4] * 5, FixedQuantity(4, 8), start=10, warmup=4)

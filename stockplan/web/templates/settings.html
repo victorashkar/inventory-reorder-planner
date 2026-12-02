@@ -20,6 +20,12 @@
   <h2>Holding cost, percent of stock value a year</h2>
   <label>Holding rate <input name="holding_rate" inputmode="decimal" size="6"
     value="{{ "%g"|format(settings.holding_rate * 100) }}"></label>
+  <h2>Cost of a lost sale</h2>
+  <p class="note">1 means a customer who finds the shelf empty costs only the margin of that
+  sale. Use more if such customers also buy less later. cost_balance sets its service level
+  from this; the replay and the service cost page count lost sales with it.</p>
+  <label>Times the margin <input name="lost_sale_multiple" inputmode="decimal" size="6"
+    value="{{ "%g"|format(settings.lost_sale_multiple) }}"></label>
   <button>Save and plan again</button>
 </form>
 {% endblock %}

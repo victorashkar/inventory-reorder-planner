@@ -161,7 +161,7 @@ class DataPageTests(LoadedApp):
 
 class SettingsPageTests(LoadedApp):
     GOOD = {"policy": "demand_spread", "service_a": "99", "service_b": "95%",
-            "service_c": "80.5", "holding_rate": "30"}
+            "service_c": "80.5", "holding_rate": "30", "lost_sale_multiple": "1.5"}
 
     def test_saved_settings_change_the_plan(self):
         before = self.page("/")
@@ -171,6 +171,8 @@ class SettingsPageTests(LoadedApp):
         self.assertIn("80.5%", after + self.page("/settings"))
         self.assertNotEqual(before, after)
         self.assertIn('value="80.5"', self.page("/settings"))
+        self.assertIn('name="lost_sale_multiple" inputmode="decimal" size="6"\n    value="1.5"',
+                      self.page("/settings"))
 
     def test_wrong_entries_are_named_and_not_saved(self):
         for change, words in (({"service_a": "100"}, "service for class A"),
@@ -179,6 +181,8 @@ class SettingsPageTests(LoadedApp):
                               ({"service_c": ""}, "service c"),
                               ({"holding_rate": "0"}, "holding rate"),
                               ({"holding_rate": "nan"}, "holding rate"),
+                              ({"lost_sale_multiple": "x"}, "lost sale multiple"),
+                              ({"lost_sale_multiple": "0"}, "times its margin"),
                               ({"policy": "magic"}, "unknown policy")):
             answer = self.client.post("/settings", data={**self.GOOD, **change})
             with self.subTest(change):

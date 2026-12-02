@@ -7,14 +7,14 @@
 {{ chart }}
 <div class="scroll"><table>
   <thead><tr><th>Cycle service</th><th class="n">Money in safety stock</th>
-    <th class="n">Holding it, a year</th><th class="n">Expected lost margin, a year</th>
+    <th class="n">Holding it, a year</th><th class="n">Expected cost of lost sales, a year</th>
     <th class="n">Sum</th></tr></thead>
   <tbody>{% for point in points %}
   <tr><th scope="row">{{ point.service|percent }}{{ " (lowest)" if point is sameas best }}</th>
     <td class="n">{{ point.stock_value|money }}</td><td class="n">{{ point.holding_cost|money }}</td>
-    <td class="n">{{ point.lost_margin|money }}</td><td class="n">{{ point.cost|money }}</td></tr>
+    <td class="n">{{ point.lost_sales|money }}</td><td class="n">{{ point.cost|money }}</td></tr>
   {% endfor %}</tbody>
 </table></div>
-<p class="note">Every item gets the same service level here, with the forecast_error policy. Lost margin is a formula (bell-shaped demand, every missed unit is
+<p class="note">Every item gets the same service level here, with the forecast_error policy. The cost of lost sales is a formula (bell-shaped demand, every missed unit is
 a lost sale), not a measurement; if customers wait or leave for good, the real cost differs.</p>
 {% endblock %}

@@ -37,7 +37,7 @@ def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
         results.append(simulate(
             now.item, future, lambda day: rules[day // replan_days],
             lambda: rng.choice(now.lead_days), start, now.holding_rate,
-            warmup=warmup, trace=trace))
+            warmup=warmup, trace=trace, lost_sale_cost=now.lost_sale_cost))
     return combine(results)
 
 

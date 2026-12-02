@@ -146,10 +146,10 @@ def cmd_tradeoff(args):
     points = exchange_curve(situations(db, load_settings(db)))
     db.close()
     best = cheapest(points)
-    print_table(["service", "safety stock value", "holding / year", "lost margin / year",
+    print_table(["service", "safety stock value", "holding / year", "lost sales / year",
                  "sum", ""],
                 [[f"{point.service:.1%}", point.stock_value, point.holding_cost,
-                  point.lost_margin, point.cost, "lowest" if point is best else ""]
+                  point.lost_sales, point.cost, "lowest" if point is best else ""]
                  for point in points])
 
 
@@ -164,10 +164,10 @@ def cmd_simulate(args):
             replay(now, future, policy, range(args.repeats)) for now, future in pairs])
         rows.append([policy, total.fill_rate * 100, total.cycle_service * 100,
                      total.stockout_days / args.repeats, total.holding_cost / args.repeats,
-                     total.order_cost / args.repeats, total.lost_margin / args.repeats,
+                     total.order_cost / args.repeats, total.lost_sales / args.repeats,
                      total.discount / args.repeats, total.total_cost / args.repeats])
     print_table(["policy", "fill %", "cycle %", "stockout days", "holding", "ordering",
-                 "lost margin", "discount", "total cost"], rows)
+                 "lost sales", "discount", "total cost"], rows)
 
 
 def cmd_web(args):

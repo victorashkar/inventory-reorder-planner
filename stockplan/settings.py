@@ -14,6 +14,7 @@ class Settings:
     service_b: float = 0.95
     service_c: float = 0.90
     holding_rate: float = 0.25  # yearly cost of holding stock / its value
+    lost_sale_multiple: float = 1.0  # a lost sale costs this many times its margin
 
     def __post_init__(self):
         if self.policy not in POLICIES:
@@ -22,6 +23,8 @@ class Settings:
             check_share(getattr(self, name), f"service for class {name[-1].upper()}")
         if not 0 < self.holding_rate <= 2:
             raise ValueError("holding rate must be above 0 and at most 2 (200% a year)")
+        if not 0 < self.lost_sale_multiple <= 10:
+            raise ValueError("a lost sale must cost above 0 and at most 10 times its margin")
 
     def service_for(self, abc: str) -> float:
         return {"A": self.service_a, "B": self.service_b, "C": self.service_c}[abc]

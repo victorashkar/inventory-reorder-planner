@@ -13,11 +13,11 @@ class Point:
     service: float        # cycle service of every item
     stock_value: float    # money tied up in safety stock
     holding_cost: float   # of that safety stock, a year
-    lost_margin: float    # expected, a year, if unmet demand is lost
+    lost_sales: float    # expected, a year, if unmet demand is lost
 
     @property
     def cost(self) -> float:
-        return self.holding_cost + self.lost_margin
+        return self.holding_cost + self.lost_sales
 
 
 def exchange_curve(cases: list[Situation], levels=LEVELS) -> list[Point]:
@@ -35,7 +35,7 @@ def exchange_curve(cases: list[Situation], levels=LEVELS) -> list[Point]:
             safety = for_cycle_service(plan.spread, level)
             value += safety * now.item.unit_cost
             holding += safety * now.item.unit_cost * now.holding_rate
-            lost += (_short_per_cycle(plan.spread, safety) * now.item.unit_margin
+            lost += (_short_per_cycle(plan.spread, safety) * now.lost_sale_cost
                      * plan.daily_demand * 365 / plan.rule.quantity)
         points.append(Point(level, value, holding, lost))
     return points

@@ -24,6 +24,13 @@ class Situation:
     lead_days: list         # the individual past delivery times
     service: float = 0.95   # cycle service, or fill rate for the fill-rate policy
     holding_rate: float = 0.25  # yearly cost of holding stock / its value
+    lost_sale_multiple: float = 1.0  # a lost sale costs this many times its margin
+
+    @property
+    def lost_sale_cost(self) -> float:
+        """What one unit of demand that finds no stock costs: the margin, or more
+        if the customer buys less later."""
+        return self.item.unit_margin * self.lost_sale_multiple
 
 
 @dataclass(frozen=True)
@@ -133,15 +140,16 @@ def fill_rate(now: Situation) -> Plan:
 
 
 def cost_balance(now: Situation) -> Plan:
-    """As forecast_error, but the costs set the service level, not a target.
+    """As forecast_error, but the holding cost and the cost of a lost sale set the
+    service level, not a target.
 
     The order size enters the service level; as in fill_rate it is limited
     again for an item that spoils once the safety stock is known.
     """
     basis = _forecast_basis(now, 1)
     size = _order_size(now, basis.daily)
-    if basis.daily > 0 and now.item.unit_margin > 0:
-        service = ss.service_from_costs(size, basis.daily * 365, now.item.unit_margin,
+    if basis.daily > 0 and now.lost_sale_cost > 0:
+        service = ss.service_from_costs(size, basis.daily * 365, now.lost_sale_cost,
                                         now.item.unit_cost * now.holding_rate)
         safety = ss.for_cycle_service(basis.spread, service)
     else:

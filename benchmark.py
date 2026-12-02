@@ -159,12 +159,12 @@ def policy_check(cases, repeats):
         rows.append([policy, f"{total.fill_rate:.1%}", f"{total.cycle_service:.1%}",
                      f"{total.stockout_days / total.days:.2%}"]
                     + [f"{value / repeats:,.0f}" for value in (
-                        total.holding_cost, total.order_cost, total.lost_margin,
+                        total.holding_cost, total.order_cost, total.lost_sales,
                         total.total_cost)])
     table(f"4. Policies at a 95% target ({TEST_DAYS - WARMUP} counted days, "
           f"{len(cases)} SKU histories, {repeats} delivery draws)",
           ["Policy", "Fill rate", "Cycle service", "Days with a stockout", "Holding cost",
-           "Ordering cost", "Lost margin", "Total cost"], rows)
+           "Ordering cost", "Lost sales", "Total cost"], rows)
     return simulated
 
 

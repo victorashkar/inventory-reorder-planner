@@ -58,8 +58,9 @@ How big the buffer is depends on what is promised:
 
 - **Cycle service**: no stockout in, say, 95% of order cycles. Buffer = 1.645 x risk.
 - **Fill rate**: 95% of units come from the shelf. A weaker promise, needs less.
-- **From costs**: keep one more unit as long as it saves more lost margin than it costs to
-  hold. Nobody has to invent a percentage.
+- **From costs**: keep one more unit as long as it saves more in lost sales than it costs to
+  hold. Nobody has to invent a percentage, but someone must say what a lost sale costs: by
+  default its margin, more if the customer buys less afterwards (a setting).
 - **Resampling**: draw pieces of real history many times and read off the level that was enough
   in 95% of them. No bell curve needed.
 
@@ -107,7 +108,7 @@ and the same random delivery times, so the difference is the policy.
 ## 9. What does service cost? (`tradeoff.py`)
 
 For each service level from 80% to 99%: money in safety stock, the yearly cost of holding it,
-and the expected lost margin. The first rises faster and faster, the second falls; the
+and the expected cost of lost sales. The first rises faster and faster, the second falls; the
 lowest sum is the cheapest level.
 
 ## 10. The web pages (`web/`)

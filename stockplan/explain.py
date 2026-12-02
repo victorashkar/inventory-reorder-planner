@@ -85,8 +85,9 @@ def _safety_steps(now: Situation, plan: Plan, policy: str) -> list[Step]:
 
 def _cost_words(now: Situation, plan: Plan) -> str:
     hold = now.item.unit_cost * now.holding_rate * plan.rule.quantity
-    lost = now.item.unit_margin * plan.daily_demand * 365
-    return f"1 - {hold:,.0f} / ({hold:,.0f} + {lost:,.0f}): holding cost against margin at risk"
+    lost = now.lost_sale_cost * plan.daily_demand * 365
+    return (f"1 - {hold:,.0f} / ({hold:,.0f} + {lost:,.0f}): holding cost against the cost of "
+            "lost sales at risk")
 
 
 def _order_steps(now: Situation, plan: Plan, policy: str) -> list[Step]:
