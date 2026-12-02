@@ -5,7 +5,8 @@ Prints Markdown tables; everything except the timings is the same on each run.
   2. How accurate are the forecasts on days they have not seen?
   3. Does filling in stockout days bring the estimate closer to true demand?
   4. Which policy has the fewest stockouts and the lowest cost?
-  5. How fast is it?
+  5. What if a lost sale costs more than its margin?
+  6. How fast is it?
 """
 
 import argparse
@@ -160,12 +161,32 @@ def policy_check(cases, repeats):
                      f"{total.stockout_days / total.days:.2%}"]
                     + [f"{value / repeats:,.0f}" for value in (
                         total.holding_cost, total.order_cost, total.lost_sales,
-                        total.total_cost)])
+                        total.discount, total.total_cost)])
     table(f"4. Policies at a 95% target ({TEST_DAYS - WARMUP} counted days, "
           f"{len(cases)} SKU histories, {repeats} delivery draws)",
           ["Policy", "Fill rate", "Cycle service", "Days with a stockout", "Holding cost",
-           "Ordering cost", "Lost sales", "Total cost"], rows)
+           "Ordering cost", "Lost sales", "Discount", "Total cost"], rows)
     return simulated
+
+
+def wrong_cost_check(cases, repeats, multiple=3):
+    """Lost sales are charged `multiple` times the margin. cost_balance is run once
+    believing it is the margin and once knowing the truth."""
+    runs = [("forecast_error at 95%", "forecast_error", 1), ("cost_balance, assumes 1x margin",
+             "cost_balance", 1), (f"cost_balance, knows {multiple}x margin", "cost_balance",
+                                  multiple)]
+    rows = []
+    for label, policy, believed in runs:
+        total = combine([replay(replace(now, service=0.95, lost_sale_multiple=believed),
+                                truth[-TEST_DAYS:], policy, range(repeats), warmup=WARMUP,
+                                lost_sale_cost=now.item.unit_margin * multiple)
+                         for now, truth, _, _ in cases])
+        rows.append([label, f"{total.fill_rate:.1%}", f"{total.cycle_service:.1%}"]
+                    + [f"{value / repeats:,.0f}" for value in (
+                        total.holding_cost, total.lost_sales, total.total_cost)])
+    table(f"5. When a lost sale costs {multiple} times its margin",
+          ["Planner", "Fill rate", "Cycle service", "Holding cost", "Lost sales", "Total cost"],
+          rows)
 
 
 def speed_check(cases):
@@ -179,7 +200,7 @@ def speed_check(cases):
     start = time.perf_counter()
     simulate(now.item, demand, lambda day: rule, lambda: 7, 100)
     rate = len(demand) / (time.perf_counter() - start)
-    table("5. Speed on this machine (one process)", ["Measure", "Result"],
+    table("6. Speed on this machine (one process)", ["Measure", "Result"],
           [[f"Plan one SKU ({len(METHODS)} forecasts, 12-fold backtest)", f"{per_sku * 1000:.1f} ms"],
            ["Simulation", f"{rate:,.0f} SKU-days per second"]])
 
@@ -195,6 +216,7 @@ def main():
     forecast_check(cases)
     cleaning_check(cases)
     simulated = policy_check(cases, repeats)
+    wrong_cost_check(cases, repeats)
     speed_check(cases)
     print(f"\n{simulated:,} SKU-days simulated in section 4. "
           f"Whole run: {time.perf_counter() - start:.0f} s.")

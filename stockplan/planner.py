@@ -196,8 +196,8 @@ POLICY_WORDS = {
                       "when there are about four months of history or more.",
     "fill_rate": "Promises a share of units, not of order cycles. Use it when the "
                  "target is written that way; 95% here is a much weaker promise.",
-    "cost_balance": "Margin and holding cost set the service level of each item. Use it when "
-                    "a lost sale really costs only its margin.",
+    "cost_balance": "Holding cost and the cost of a lost sale set the service level of each "
+                    "item. Use it when that cost is known; it is set below.",
     "resampled": "Reads the reorder point from past demand, without a bell curve. For lumpy "
                  "items; it does not know trends or the time of year.",
     "weekly_review": "Checked once a week and filled up to a target. For suppliers that take "

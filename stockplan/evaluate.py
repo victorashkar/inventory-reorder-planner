@@ -3,6 +3,7 @@
 import random
 from dataclasses import replace
 from statistics import mean
+from typing import Optional
 
 from .planner import POLICIES, Situation
 from .simulate import Result, simulate
@@ -12,7 +13,8 @@ WARMUP = 60  # days run first and not counted, so that the starting stock does n
 
 
 def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
-           replan_days: int = 28, warmup: int = WARMUP, trace=None) -> Result:
+           replan_days: int = 28, warmup: int = WARMUP, trace=None,
+           lost_sale_cost: Optional[float] = None) -> Result:
     """Run one policy over `future`, re-planning as new demand becomes known.
 
     The plan is remade every `replan_days` days using only demand up to the day
@@ -21,6 +23,8 @@ def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
     the deliveries drawn, so they are made once and shared by all seeds.
     `trace` receives the days of every seed, one after the other.
     Every policy starts with the same stock: lead time plus two weeks of demand.
+    A lost sale is charged `lost_sale_cost`, by default what the planner assumes;
+    a different value tests a planner that is wrong about it.
     """
     if len(future) <= warmup:
         raise ValueError(f"the replay must be longer than the {warmup} days that are run "
@@ -37,7 +41,8 @@ def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
         results.append(simulate(
             now.item, future, lambda day: rules[day // replan_days],
             lambda: rng.choice(now.lead_days), start, now.holding_rate,
-            warmup=warmup, trace=trace, lost_sale_cost=now.lost_sale_cost))
+            warmup=warmup, trace=trace,
+            lost_sale_cost=now.lost_sale_cost if lost_sale_cost is None else lost_sale_cost))
     return combine(results)
 
 
