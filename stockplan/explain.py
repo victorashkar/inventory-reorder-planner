@@ -25,6 +25,7 @@ METHOD_WORDS = {
     "intermittent": "size of a sale divided by the days between sales (Croston/SBA)",
     "fading_intermittent": "size of a sale times the chance of one (TSB)",
     "last_year": "recent level, moved as demand moved at this time last year",
+    "combined": "average of smoothing, weekday smoothing and damped trend",
     "resampling": "average of the last 28 days",
 }
 

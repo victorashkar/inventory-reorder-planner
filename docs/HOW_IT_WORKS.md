@@ -28,7 +28,7 @@ If some units were sold before the shelf was empty, the estimate is never below 
 
 ## 4. Forecast (`forecast.py`, `accuracy.py`)
 
-Eight methods, each a few lines:
+Nine methods, each a few lines:
 
 | Method | Idea | Right for |
 |---|---|---|
@@ -40,6 +40,7 @@ Eight methods, each a few lines:
 | intermittent | size of a sale / days between sales | rare sales |
 | fading_intermittent | size of a sale x chance of one, falls while nothing sells | rare sales that may stop |
 | last_year | recent level, moved as demand moved a year ago | yearly peaks, needs over a year |
+| combined | average of smoothing, weekday_smoothing and damped_trend | when no single method is clearly right |
 
 Which one to use is tested on the past: stand on an old day, forecast with
 only what was known, compare with what happened, repeat about twelve times. The smallest

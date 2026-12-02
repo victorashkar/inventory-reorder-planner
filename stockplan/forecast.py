@@ -179,6 +179,17 @@ def last_year(history: list[float], horizon: int, window: int = 28) -> list[floa
     return result
 
 
+def combined(history: list[float], horizon: int) -> list[float]:
+    """The average of smoothing, weekday smoothing and damped trend.
+
+    Methods that are wrong in different ways partly cancel out, so an average
+    is rarely the worst and often close to the best, without having to choose.
+    """
+    parts = [exponential_smoothing(history, horizon), weekday_smoothing(history, horizon),
+             damped_trend(history, horizon)]
+    return [sum(day) / len(parts) for day in zip(*parts)]
+
+
 METHODS = {
     "moving_average": moving_average,
     "last_week": last_week,
@@ -188,4 +199,5 @@ METHODS = {
     "intermittent": intermittent,
     "fading_intermittent": fading_intermittent,
     "last_year": last_year,
+    "combined": combined,
 }

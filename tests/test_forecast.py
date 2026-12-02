@@ -155,5 +155,18 @@ class FadingIntermittentTests(unittest.TestCase):
         self.assertEqual(fc.fading_intermittent([0] * 50, 3), [0, 0, 0])
 
 
+
+class CombinedTests(unittest.TestCase):
+    def test_is_the_average_of_its_three_methods(self):
+        history = [float(day % 7 + day // 30) for day in range(200)]
+        parts = [fc.exponential_smoothing(history, 9), fc.weekday_smoothing(history, 9),
+                 fc.damped_trend(history, 9)]
+        for step, value in enumerate(fc.combined(history, 9)):
+            self.assertAlmostEqual(value, sum(part[step] for part in parts) / 3)
+
+    def test_constant_demand_is_forecast_exactly(self):
+        for value in fc.combined([6.0] * 100, 5):
+            self.assertAlmostEqual(value, 6.0)
+
 if __name__ == "__main__":
     unittest.main()
