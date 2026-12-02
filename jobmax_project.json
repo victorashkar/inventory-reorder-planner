@@ -1,13 +1,27 @@
 {
   "name": "inventory-reorder-planner",
   "language": "Python",
-  "tech": ["Python", "SQL", "SQLite", "Flask", "Demand Forecasting", "Inventory Management", "GitHub Actions"],
-  "targets": ["inventory management", "demand forecasting", "safety stock and reorder points"],
-  "bullets": ["Python/Flask app that forecasts demand, sets reorder points, proposes orders and simulates stockouts"],
+  "tech": [
+    "Python",
+    "SQL",
+    "SQLite",
+    "Flask",
+    "Demand Forecasting",
+    "Inventory Management",
+    "GitHub Actions"
+  ],
+  "targets": [
+    "inventory management",
+    "demand forecasting",
+    "safety stock and reorder points"
+  ],
+  "bullets": [
+    "Python/Flask app that forecasts demand, sets reorder points, plans orders and simulates stockouts per SKU"
+  ],
   "summary": {
-    "what": "A Flask app and command line tool that forecasts demand per SKU from CSV files, computes safety stock, reorder points and order sizes with each step shown, lists what to order today, and simulates stockouts and cost for seven reorder policies. The data is synthetic.",
-    "how": "Sales, items, deliveries and stock are loaded into SQLite with checks. Stockout days are filled in, eight forecasting methods are backtested on lead-time totals, the forecast error and lead time spread give the safety stock, and a day-by-day simulator with rolling re-planning compares the policies. 234 unit tests, a web smoke test and a benchmark run in CI.",
+    "what": "A Flask app and command line tool that forecasts demand per SKU from CSV files, computes safety stock, reorder points and order sizes with each step shown, proposes today's orders with open-order due dates, quantity discounts, shelf life, joint supplier orders and a budget, reports slow and dead stock, and replays past months to compare seven reorder policies. The data is synthetic.",
+    "how": "Sales, items, deliveries, stock, open orders, price breaks and supplier costs are loaded into SQLite with checks. Stockout days are filled in, nine forecasting methods are backtested on lead-time totals, the forecast error and lead time spread give the safety stock, and a day-by-day simulator re-plans from simulated sales every four weeks to compare the policies. The web pages run long replays in a background thread with progress. 321 unit tests, a web smoke test and a benchmark run in CI.",
     "hardest": "Getting the protection period right. The order of selling, receiving and reviewing decides whether stock must cover lead time or lead time plus review days; a test checks that exactly (L + R) days of demand is enough and one unit less is not.",
-    "say": "I built a tool that turns sales files into reorder points, shows the arithmetic on a web page, and replays 180 counted days to test the rules. On the synthetic data, basing safety stock on measured forecast error reached 92.7% cycle service against a 95% target, compared with 85.6% for a days-of-cover rule, at lower total cost. Setting the service level from margin and holding cost was cheapest, partly because the simulator makes the same assumption. Picking a forecast per SKU was no better than simple smoothing, 17.5% versus 17.1% error."
+    "say": "I built a tool that turns sales files into reorder points and today's orders, shows the arithmetic on a web page, and replays 180 counted days to test the rules. On the synthetic data, re-planning from sales, basing safety stock on measured forecast error reached 91.5% cycle service against a 95% target, compared with 85.6% for a days-of-cover rule; resampling past demand reached 95.4%. When a lost sale cost three times its margin, setting the service level from the true cost cut total cost from 33,287 to 24,254. Picking a forecast per SKU or averaging three was no better than simple smoothing, and a supplier 50% slower than its record pushed every policy below 78% cycle service."
   }
 }
