@@ -35,13 +35,17 @@ important first. Done items stay listed so the order of work can be followed.
 - [x] Change the targets, see the plan, the reasons and charts, export CSV.
 - [x] Replay one item under every policy.
 
-## 5. Purchasing rules (next)
+## 5. Purchasing rules
 
-- [ ] Arrival dates of open orders, so that a late one is noticed.
-- [ ] Quantity discounts.
-- [ ] Several items on one order to the same supplier.
-- [ ] Shelf life: never order more than can be sold in time.
-- [ ] Budget: which orders first when the money is not enough.
+- [x] Due dates of open orders (`open_orders.csv`), so that a late one is noticed ("chase").
+- [x] Quantity discounts (`price_breaks.csv`), all units cheaper from a break on.
+- [x] Several items on one order to the same supplier: an item due within two weeks is
+      added when that costs less than a delivery of its own (`suppliers.csv`).
+- [x] Shelf life: never order more than sells before it spoils.
+- [x] Budget: the most urgent orders first when the money is not enough.
+- [ ] Joint orders inside the reorder levels themselves (a can-order level per item), and the
+      delivery cost in the replay. Today the joint order is only a check on the day.
+- [ ] Stock that has aged past its shelf life; the replay does not age stock.
 
 ## 6. Harder uncertainty
 
