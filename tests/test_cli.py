@@ -142,6 +142,15 @@ class OrdersTests(unittest.TestCase):
         self.assertIn("1 of 3 items to order", out)
         self.assertIn("1 open orders to chase", out)
 
+    def test_budget(self):
+        (self.folder / "stock.csv").write_text(
+            "sku,on_hand,on_order\nSKU001,0,0\nSKU002,0,0\n")
+        call("load", self.folder, "--db", self.db)
+        code, out, _ = call("orders", "--db", self.db, "--budget", 0)
+        self.assertEqual(code, 0)
+        self.assertIn("in budget", out)
+        self.assertIn("0.00 of the budget of 0.00 is spent", out)
+
     def test_csv_has_every_item(self):
         call("load", self.folder, "--db", self.db)
         target = self.folder / "orders.csv"

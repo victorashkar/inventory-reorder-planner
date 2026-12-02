@@ -101,9 +101,11 @@ CSV_HEADER = ["sku", "supplier", "status", "on_hand", "on_order", "overdue", "re
               "order_quantity", "order_value"]
 
 
-def write_csv(proposals: list[Proposal], handle) -> None:
+def write_csv(proposals: list[Proposal], handle, within_budget: Optional[list[int]] = None) -> None:
+    """One row per proposal; with `within_budget`, also the units the budget pays for."""
     writer = csv.writer(handle)
-    writer.writerow(CSV_HEADER)
-    for p in proposals:
+    writer.writerow(CSV_HEADER + (["within_budget"] if within_budget is not None else []))
+    for row, p in enumerate(proposals):
         writer.writerow([p.item.sku, p.item.supplier, p.status, p.on_hand, p.on_order,
-                         p.overdue, round(p.level, 1), p.quantity, round(p.value, 2)])
+                         p.overdue, round(p.level, 1), p.quantity, round(p.value, 2)]
+                        + ([within_budget[row]] if within_budget is not None else []))

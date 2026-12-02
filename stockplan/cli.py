@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import database as dbm
 from .accuracy import choose_method, compare_methods
+from .budget import within_budget
 from .classify import abc_classes, demand_pattern, xyz_class
 from .evaluate import combine, replay
 from .explain import explain
@@ -101,18 +102,23 @@ def cmd_orders(args):
     db = open_database(args)
     found = proposals(db, load_settings(db))
     db.close()
+    funded = [] if args.budget is None else within_budget(found, args.budget)
+    paid = [f.quantity for f in funded] if funded else None
     if args.csv:
         with open(args.csv, "w", newline="", encoding="utf-8") as handle:
-            write_csv(found, handle)
+            write_csv(found, handle, paid)
         print(f"Wrote {len(found)} rows to {args.csv}")
         return
     rows = [[p.item.sku, p.item.supplier, p.status, p.on_hand, p.on_order, p.overdue, p.level,
-             p.quantity, p.value] for p in found if p.quantity or p.status == "chase"]
+             p.quantity, p.value] + ([paid[row]] if paid else [])
+            for row, p in enumerate(found) if p.quantity or p.status == "chase"]
     print_table(["sku", "supplier", "status", "on hand", "on order", "overdue", "reorder at",
-                 "order", "value"], rows)
+                 "order", "value"] + (["in budget"] if paid else []), rows)
     print(f"{sum(1 for p in found if p.quantity)} of {len(found)} items to order, "
           f"{sum(p.value for p in found):,.2f} in total; "
           f"{sum(1 for p in found if p.status == 'chase')} open orders to chase")
+    if funded:
+        print(f"{sum(f.value for f in funded):,.2f} of the budget of {args.budget:,.2f} is spent")
 
 
 def cmd_forecasts(args):
@@ -197,6 +203,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--service", type=float, help="target such as 0.95 for all SKUs")
     sub = add("orders", cmd_orders, "what to order today, most urgent first")
     sub.add_argument("--csv", help="write every item to this CSV file instead")
+    sub.add_argument("--budget", type=float, help="money available; the most urgent are paid first")
     sub = add("explain", cmd_explain, "how the plan of one SKU came out, step by step")
     sub.add_argument("sku")
     sub = add("forecasts", cmd_forecasts, "compare every forecast method for one SKU")

@@ -262,6 +262,22 @@ class OrdersPageTests(LoadedApp):
         self.assertIn('<td class="n">900</td>\n    <td class="n">900</td>', text)
         self.assertIn("the due date on 2025-02-04.", text)
 
+    def test_budget_pays_the_most_urgent_first(self):
+        self.change("UPDATE stock SET on_hand = 0")
+        found = [f for f in csv.DictReader(io.StringIO(self.page("/orders.csv")))]
+        first, second = (float(row["order_value"]) for row in found[:2])
+        text = self.page(f"/orders?budget={first + 1:.2f}")
+        self.assertIn(f"<dt>Paid within {first + 1:,.2f}</dt><dd>{first:,.2f}</dd>", text)
+        rows = list(csv.DictReader(io.StringIO(self.page(f"/orders.csv?budget={first + 1}"))))
+        self.assertEqual([row["within_budget"] for row in rows[:2]],
+                         [found[0]["order_quantity"], "0"])
+        self.assertTrue(second > 1)
+
+    def test_wrong_budget(self):
+        self.assertIn("budget: &#39;lots&#39; is not a number", self.page("/orders?budget=lots", 400))
+        self.assertIn("cannot be negative", self.page("/orders?budget=-5", 400))
+        self.assertNotIn("Within budget", self.page("/orders?budget="))
+
     def test_without_stock(self):
         self.change("DELETE FROM stock")
         self.assertIn("load a stock.csv", self.page("/orders", 400))

@@ -2,12 +2,14 @@
 
 import io
 from datetime import timedelta
+from typing import Optional
 
 from flask import Blueprint, Response, abort, redirect, render_template, request, url_for
 
 from .. import database as dbm
 from .. import settings as st
 from ..accuracy import compare_methods
+from ..budget import within_budget
 from ..classify import abc_classes, demand_pattern, xyz_class
 from ..evaluate import WARMUP, replay
 from ..explain import METHOD_WORDS, explain
@@ -82,26 +84,42 @@ def demand_chart(db, now, method):
         Series("forecast", past + forecast, "series2")])
 
 
+def budget_from(args) -> Optional[float]:
+    """The budget typed on the orders page, or None when the box is empty."""
+    text = args.get("budget", "").replace(",", "").strip()
+    if not text:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        raise ValueError(f"budget: {text!r} is not a number") from None
+
+
 @blueprint.get("/orders")
 def orders():
     if not has_data():
         return redirect(url_for("pages.overview"))
     found = proposals(database(), st.load(database()))
+    budget = budget_from(request.args)
+    funded = within_budget(found, budget) if budget is not None else None
     to_order = [p for p in found if p.quantity]
     by_supplier = {}
     for p in to_order:
         by_supplier[p.item.supplier] = by_supplier.get(p.item.supplier, 0) + p.value
     return render_template("orders.html", proposals=found, status=STATUS, to_order=to_order,
-                           by_supplier=sorted(by_supplier.items()),
-                           today=dbm.last_day(database()) + timedelta(days=1))
+                           by_supplier=sorted(by_supplier.items()), budget=budget,
+                           funded=funded, today=dbm.last_day(database()) + timedelta(days=1))
 
 
 @blueprint.get("/orders.csv")
 def orders_csv():
     if not has_data():
         return redirect(url_for("pages.overview"))
+    found = proposals(database(), st.load(database()))
+    budget = budget_from(request.args)
     out = io.StringIO()
-    write_csv(proposals(database(), st.load(database())), out)
+    write_csv(found, out, None if budget is None else
+              [f.quantity for f in within_budget(found, budget)])
     return csv_file(out.getvalue(), "orders.csv")
 
 
