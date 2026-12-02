@@ -36,6 +36,8 @@ STATUS = {  # in the order a planner should look at them
     "chase": "Enough is on order, but the shelf is expected to be empty before it comes: "
              "ask the supplier to deliver sooner.",
     "order": "Stock position has reached the reorder level.",
+    "add": "Not due yet, but its supplier gets an order today: adding it costs less in holding "
+           "than a delivery of its own later.",
     "wait": "Enough stock on hand and on order.",
     "excess": "More than a year of demand in stock or on order.",
     "no demand": "Did not sell in the history that was loaded.",

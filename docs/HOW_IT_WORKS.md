@@ -87,6 +87,11 @@ placed today arrives after one delivery time. If the shelf is empty before that,
 has passed, the item is *chase*: call the supplier about the open order. An order past its due
 date is not counted on, because nobody knows when it will come.
 
+A delivery from a supplier can have a cost of its own, shared by all items on it
+(`suppliers.csv`, `joint.py`). When a supplier gets an order today, an item of that supplier that
+would be due within two weeks is added if holding its order for those extra days costs less than
+a delivery of its own: order size x unit cost x holding rate x days early / 365.
+
 When the money is not enough for every order (`budget.py`), the most urgent are paid first.
 An order that does not fit is cut to the whole packs that fit, but only if that still lifts
 the item above its reorder level; a smaller order would cost a whole order line and the item

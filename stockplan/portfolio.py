@@ -5,6 +5,7 @@ from dataclasses import replace
 
 from . import database as dbm
 from .classify import abc_classes
+from .joint import add_to_joint_orders
 from .cleaning import fill_stockout_days
 from .orders import Proposal, by_urgency, propose
 from .planner import POLICIES, Situation
@@ -44,9 +45,12 @@ def proposals(db: sqlite3.Connection, settings: Settings) -> list[Proposal]:
     policy, last = POLICIES[settings.policy], dbm.last_day(db)
     due = {sku: [((day - last).days, units) for day, units in orders]
            for sku, orders in dbm.open_orders(db).items()}
-    return by_urgency([propose(now.item, policy(now), now.lead.mean, *levels[now.item.sku],
-                               due.get(now.item.sku, ()))
-                       for now in situations(db, settings) if now.item.sku in levels])
+    cases = [now for now in situations(db, settings) if now.item.sku in levels]
+    plans = {now.item.sku: policy(now) for now in cases}
+    found = [propose(now.item, plans[now.item.sku], now.lead.mean, *levels[now.item.sku],
+                     due.get(now.item.sku, ())) for now in cases]
+    return by_urgency(add_to_joint_orders(found, plans, dbm.delivery_costs(db),
+                                          settings.holding_rate))
 
 
 class ItemNotFound(ValueError):

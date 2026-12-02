@@ -31,6 +31,10 @@ CREATE TABLE IF NOT EXISTS deliveries (
     ordered  TEXT NOT NULL,
     received TEXT NOT NULL CHECK (received >= ordered)
 );
+CREATE TABLE IF NOT EXISTS suppliers (
+    supplier      TEXT PRIMARY KEY,
+    delivery_cost REAL NOT NULL CHECK (delivery_cost >= 0)
+);
 CREATE TABLE IF NOT EXISTS stock (
     sku      TEXT PRIMARY KEY REFERENCES items(sku),
     on_hand  INTEGER NOT NULL CHECK (on_hand >= 0),
@@ -72,6 +76,8 @@ PLAIN_WORDS = {
     "units >= 0": "units cannot be negative",
     "in_stock IN": "in_stock must be 0 or 1",
     "UNIQUE constraint failed: stock": "this sku is listed twice",
+    "UNIQUE constraint failed: suppliers": "this supplier is listed twice",
+    "delivery_cost >= 0": "delivery_cost cannot be negative",
     "UNIQUE constraint failed: price_breaks": "this sku already has a break at this quantity",
     "min_quantity > 1": "min_quantity must be above 1",
     "on_hand >= 0": "on_hand cannot be negative",
@@ -142,6 +148,7 @@ COLUMNS = {
     "stock": {"sku": _name, "on_hand": _whole, "on_order": _whole},
     "open_orders": {"sku": _name, "quantity": _whole, "due": _day},
     "price_breaks": {"sku": _name, "min_quantity": _whole, "unit_cost": _number},
+    "suppliers": {"supplier": _name, "delivery_cost": _number},
 }
 # Columns that may be left out of a file; they are then empty.
 OPTIONAL_COLUMNS = {"shelf_life"}
@@ -151,6 +158,7 @@ OPTIONAL = {
     "stock": "needed for orders",
     "open_orders": "due dates of what is on order",
     "price_breaks": "lower unit costs for big orders",
+    "suppliers": "cost of one delivery, shared by the items on it",
 }
 
 
@@ -253,6 +261,11 @@ def open_orders(db: sqlite3.Connection) -> dict[str, list[tuple[date, int]]]:
             "SELECT sku, due, quantity FROM open_orders ORDER BY sku, due"):
         result.setdefault(sku, []).append((date.fromisoformat(due), quantity))
     return result
+
+
+def delivery_costs(db: sqlite3.Connection) -> dict[str, float]:
+    """Cost of one delivery from each supplier in suppliers.csv."""
+    return dict(db.execute("SELECT supplier, delivery_cost FROM suppliers"))
 
 
 def stock_levels(db: sqlite3.Connection) -> dict[str, tuple[int, int]]:

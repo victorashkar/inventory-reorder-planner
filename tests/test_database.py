@@ -31,7 +31,7 @@ class LoadTests(Base):
         write_dataset(self.folder, skus=3, days=30)
         self.assertEqual(dbm.load_folder(self.db, self.folder),
                          {"items": 3, "sales": 90, "deliveries": 240, "stock": 3,
-                          "open_orders": 0, "price_breaks": 1})
+                          "open_orders": 0, "price_breaks": 1, "suppliers": 4})
         self.assertEqual([i.sku for i in dbm.get_items(self.db)],
                          ["SKU001", "SKU002", "SKU003"])
 
