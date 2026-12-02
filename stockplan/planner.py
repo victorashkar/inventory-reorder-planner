@@ -7,7 +7,8 @@ from . import safety_stock as ss
 from .accuracy import choose_method
 from .forecast import METHODS
 from .models import Item, LeadTime
-from .policy import FixedQuantity, OrderUpTo, economic_order_quantity, orderable
+from .discounts import best_option
+from .policy import FixedQuantity, OrderUpTo, orderable
 
 
 MAX_ORDER_DAYS = 90  # a cheap item is not bought for longer than this
@@ -43,10 +44,9 @@ class Plan:
 
 
 def _order_size(now: Situation, daily: float) -> int:
-    """EOQ, limited to MAX_ORDER_DAYS of demand, in whole packs."""
-    eoq = economic_order_quantity(daily, now.item.order_cost, now.item.unit_cost,
-                                  now.holding_rate)
-    return orderable(max(1.0, min(eoq, daily * MAX_ORDER_DAYS)), now.item.pack_size, now.item.min_order)
+    """EOQ, limited to MAX_ORDER_DAYS of demand, in whole packs; bigger if a
+    quantity discount saves more than the extra stock costs."""
+    return best_option(now.item, daily, now.holding_rate, daily * MAX_ORDER_DAYS).quantity
 
 
 def protection_days(now: Situation, review_days: int) -> int:

@@ -29,6 +29,15 @@ class PlannerTests(unittest.TestCase):
                 self.assertAlmostEqual(plan.safety_stock, 0, places=6)
                 self.assertAlmostEqual(plan.rule.reorder_point, 100, places=6)
 
+    def test_quantity_discount_changes_the_order_size_not_the_reorder_point(self):
+        now = situation([10] * 400, lead_days=(9, 9, 9))
+        cheaper = replace(now, item=replace(ITEM, price_breaks=((600, 4.9),)))
+        for name in ("forecast_error", "demand_spread", "cost_balance"):
+            plain, discounted = POLICIES[name](now).rule, POLICIES[name](cheaper).rule
+            with self.subTest(name):
+                self.assertEqual((plain.quantity, discounted.quantity), (342, 600))
+                self.assertAlmostEqual(plain.reorder_point, discounted.reorder_point)
+
     def test_weekly_review_also_covers_the_week(self):
         now = situation([10] * 400, lead_days=(9, 9, 9))
         self.assertAlmostEqual(POLICIES["weekly_review"](now).rule.target, 160)

@@ -14,6 +14,7 @@ class Item:
     order_cost: float     # fixed cost of placing one purchase order line
     pack_size: int = 1    # units per case; orders are whole cases
     min_order: int = 1    # supplier's minimum order quantity
+    price_breaks: tuple = ()  # (least units, unit cost) of cheaper prices for big orders
 
     def __post_init__(self):
         if self.unit_cost <= 0:
@@ -24,6 +25,21 @@ class Item:
             raise ValueError(f"{self.sku}: order_cost cannot be negative")
         if self.pack_size < 1 or self.min_order < 1:
             raise ValueError(f"{self.sku}: pack_size and min_order must be at least 1")
+        last = self.unit_cost
+        for least, cost in sorted(self.price_breaks):
+            if least < 2 or not 0 < cost < last:
+                raise ValueError(f"{self.sku}: a price break must start above 1 unit and "
+                                 "be cheaper than the price for fewer units")
+            last = cost
+
+    @property
+    def prices(self) -> list[tuple[int, float]]:
+        """(least units, unit cost) for the list price and every break."""
+        return [(1, self.unit_cost)] + sorted(self.price_breaks)
+
+    def price_for(self, quantity: float) -> float:
+        """Unit cost of an order of this size: the price of the biggest break reached."""
+        return [cost for least, cost in self.prices if least <= quantity][-1]
 
     @property
     def unit_margin(self) -> float:
