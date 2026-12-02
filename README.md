@@ -88,10 +88,12 @@ Dates are written 2024-01-31. Files are UTF-8, including those saved by Excel as
 - [docs/RESULTS.md](docs/RESULTS.md): measured forecast errors, service and costs.
 - [docs/ROADMAP.md](docs/ROADMAP.md): what is still missing.
 
-From the results: at a 95% target over 120 synthetic item histories, `forecast_error` reached 92.7%
-cycle service and `days_of_cover` 85.6%. `cost_balance` had the lowest cost, but the
-simulator charges lost sales the way this policy assumes. Choosing a forecast per
-item was not better than simple smoothing for all (17.5% against 17.1% error).
+From the results: at a 95% target over 120 synthetic item histories, re-planned from sales,
+`forecast_error` reached 91.5% cycle service, `resampled` 95.4% and `days_of_cover` 85.6%.
+`cost_balance` had the lowest cost, but the simulator charges lost sales the way this policy
+assumes. Choosing a forecast per item, or averaging three, was not better than simple smoothing
+for all (17.5% and 17.3% against 17.3% error). When deliveries became 50% slower, every policy
+fell below 78% cycle service.
 
 ## How the code is arranged
 
