@@ -127,8 +127,9 @@ flowchart LR
   `open_orders.csv` row are assumed to come today.
 - Only `last_year` knows about the time of year, and it has one past year to learn from. Promotions
   and holidays are unknown to every method.
-- In the simulation, lost demand is known exactly when re-planning; a real planner sees only
-  sales. Stockout days are filled in before history is split, so a fill can use later days.
+- In the replay, plans are remade from sales, as a real planner would see them. But on the
+  Replay page the history before the replay was cleaned with all days known, so a stockout day
+  shortly before the replay may be filled in with days that came after it.
 - Delivery times are drawn from the records the planner learned from, so a supplier that
   suddenly gets slower is not tested. A delivery is never partial.
 - The web pages are for one person on their own computer: no login, one data set at a time,

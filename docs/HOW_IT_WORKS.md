@@ -102,7 +102,9 @@ would need ordering again the next day. Otherwise it waits.
 ## 8. Does it work? (`simulate.py`, `evaluate.py`)
 
 Hide the last months, plan with what was known before, and run the hidden days one by one: sell,
-receive, check, order. Count stockouts and costs. Every policy gets the same demand
+receive, check, order. Every four weeks the plan is made again from what was *sold* so far; on a
+day the shelf ran empty, the lost demand is not known to the planner and is filled in as in
+step 2. Count stockouts and costs. Every policy gets the same demand
 and the same random delivery times, so the difference is the policy.
 
 ## 9. What does service cost? (`tradeoff.py`)

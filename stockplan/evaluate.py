@@ -5,8 +5,9 @@ from dataclasses import replace
 from statistics import mean
 from typing import Optional
 
+from .cleaning import fill_stockout_days
 from .planner import POLICIES, Situation
-from .simulate import Result, simulate
+from .simulate import Day, Result, simulate
 
 
 WARMUP = 60  # days run first and not counted, so that the starting stock does not matter
@@ -15,13 +16,14 @@ WARMUP = 60  # days run first and not counted, so that the starting stock does n
 def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
            replan_days: int = 28, warmup: int = WARMUP, trace=None,
            lost_sale_cost: Optional[float] = None) -> Result:
-    """Run one policy over `future`, re-planning as new demand becomes known.
+    """Run one policy over `future`, re-planning as sales become known.
 
-    The plan is remade every `replan_days` days using only demand up to the day
-    before. Delivery times are drawn from the supplier's past deliveries, once
-    per seed, and the results of all seeds are added up. Plans do not depend on
-    the deliveries drawn, so they are made once and shared by all seeds.
-    `trace` receives the days of every seed, one after the other.
+    The plan is remade every `replan_days` days from what was sold up to the day
+    before, as a planner would see it: a day that ran out shows only what was
+    sold, and is filled in like any stockout day, with the days known then.
+    Delivery times are drawn from the supplier's past deliveries, once per seed,
+    and the results of all seeds are added up. `trace` receives the days of
+    every seed, one after the other.
     Every policy starts with the same stock: lead time plus two weeks of demand.
     A lost sale is charged `lost_sale_cost`, by default what the planner assumes;
     a different value tests a planner that is wrong about it.
@@ -29,20 +31,35 @@ def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
     if len(future) <= warmup:
         raise ValueError(f"the replay must be longer than the {warmup} days that are run "
                          "first and not counted")
-    rules = []
-    for first in range(0, len(future), replan_days):
-        known = replace(now, demand=now.demand + future[:first])
-        rules.append(POLICIES[policy](known).rule)
     start = round(mean(now.demand[-28:]) * (now.lead.mean + 14))
+    plans = {}  # what was sold -> rule; seeds that sold the same share a plan
+
+    def rule_from(days: list[Day]):
+        sold = tuple((day.wanted - day.short, day.short == 0) for day in days)
+        if sold not in plans:
+            units = now.demand + [units for units, _ in sold]
+            in_stock = [True] * len(now.demand) + [available for _, available in sold]
+            known = replace(now, demand=fill_stockout_days(units, in_stock))
+            plans[sold] = POLICIES[policy](known).rule
+        return plans[sold]
 
     results = []
     for seed in seeds:
         rng = random.Random(f"{seed}-{now.item.sku}")  # same for every policy
+        days, rules = [], {}
+
+        def rule_for(day):
+            block = day // replan_days
+            if block not in rules:
+                rules[block] = rule_from(days)  # days holds the days before this one
+            return rules[block]
+
         results.append(simulate(
-            now.item, future, lambda day: rules[day // replan_days],
-            lambda: rng.choice(now.lead_days), start, now.holding_rate,
-            warmup=warmup, trace=trace,
+            now.item, future, rule_for, lambda: rng.choice(now.lead_days), start,
+            now.holding_rate, warmup=warmup, trace=days,
             lost_sale_cost=now.lost_sale_cost if lost_sale_cost is None else lost_sale_cost))
+        if trace is not None:
+            trace.extend(days)
     return combine(results)
 
 

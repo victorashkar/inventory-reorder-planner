@@ -6,21 +6,38 @@ from stockplan.planner import POLICIES
 from tests.test_planner import noisy, situation
 
 
+def demand_seen(past, future):
+    """The demand each plan of a replay was made from."""
+    seen = []
+
+    def spy(now):
+        seen.append(list(now.demand))
+        return POLICIES["demand_spread"](now)
+
+    POLICIES["spy"] = spy
+    try:
+        evaluate.replay(situation(past), future, "spy", warmup=0)
+    finally:
+        del POLICIES["spy"]
+    return seen
+
+
 class ReplayTests(unittest.TestCase):
     def test_plans_never_see_the_future(self):
         past, future = noisy(1), noisy(2, 90)
-        seen = []
+        self.assertEqual(demand_seen(past, future), [past + future[:n] for n in (0, 28, 56, 84)])
 
-        def spy(now):
-            seen.append(list(now.demand))
-            return POLICIES["demand_spread"](now)
-
-        POLICIES["spy"] = spy
-        try:
-            evaluate.replay(situation(past), future, "spy", warmup=0)
-        finally:
-            del POLICIES["spy"]
-        self.assertEqual(seen, [past + future[:n] for n in (0, 28, 56, 84)])
+    def test_plans_see_sales_not_the_demand_that_was_lost(self):
+        # A rush of 1,000 on day 30 empties the shelf; the plans after it see what was
+        # sold that day, not the 1,000 the simulator knows were wanted.
+        past, future = [10.0] * 200, [10.0] * 30 + [1000.0] + [10.0] * 40
+        trace = []
+        evaluate.replay(situation(past), future, "demand_spread", warmup=0, trace=trace)
+        sold = trace[30].wanted - trace[30].short
+        self.assertGreater(trace[30].short, 0)
+        later = demand_seen(past, future)[2]
+        self.assertEqual(later[230], sold)
+        self.assertLess(later[230], 1000)
 
     def test_same_seed_repeats_and_other_seed_differs(self):
         now, future = situation(noisy()), noisy(5, 150)

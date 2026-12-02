@@ -56,8 +56,8 @@ important first. Done items stay listed so the order of work can be followed.
       `cost_balance` can be tested when its assumption is wrong.
 - [ ] Deliveries that arrive in parts, suppliers that become slower.
 - [ ] Dead and slow stock report.
-- [ ] Re-planning in the replay from sales only, not from true demand; fill stockout days
-      only with what was known on the planning day.
+- [x] Re-planning in the replay from sales only, not from true demand; stockout days in the
+      replay are filled only with what was known on the planning day.
 
 ## 7. Web pages
 
