@@ -49,10 +49,10 @@ important first. Done items stay listed so the order of work can be followed.
 
 ## 6. Harder uncertainty
 
-- [ ] Average of several forecasts. The benchmark shows that choosing one per item is not
+- [x] Average of several forecasts (`combined`). The benchmark shows that choosing one per item is not
       better than smoothing for all, so averaging is the next thing to try.
-- [ ] Items that die out in the generated data; without them TSB cannot show its use.
-- [ ] Cost of a lost sale as a setting (more than the margin if customers leave), so that
+- [x] Items that die out in the generated data (`fading`), so that TSB has its case.
+- [x] Cost of a lost sale as a setting (more than the margin if customers leave), so that
       `cost_balance` can be tested when its assumption is wrong.
 - [ ] Deliveries that arrive in parts, suppliers that become slower.
 - [ ] Dead and slow stock report.

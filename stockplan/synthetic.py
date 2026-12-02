@@ -1,6 +1,6 @@
 """Make a synthetic data set. Nothing here comes from a real company.
 
-Each SKU follows one of five demand patterns, so the forecasting methods have
+Each SKU follows one of six demand patterns, so the forecasting methods have
 different problems to solve:
 
   steady        flat average, random day-to-day noise
@@ -8,6 +8,8 @@ different problems to solve:
   yearly        a summer or winter peak
   weekday       weekends sell much more than weekdays
   intermittent  most days sell nothing, then a small burst
+  fading        intermittent, and in the second year it halves every 60 days:
+                a product that is dying out
 """
 
 import csv
@@ -18,7 +20,8 @@ from pathlib import Path
 
 START = date(2024, 1, 1)  # a Monday
 
-PATTERNS = ("steady", "trend", "yearly", "weekday", "intermittent")
+PATTERNS = ("steady", "trend", "yearly", "weekday", "intermittent", "fading")
+FADE_HALF_LIFE = 60  # days
 SUPPLIERS = {  # supplier: (usual lead time in days, how many days late or early)
     "NORTH": (5, 1.0),
     "COAST": (9, 2.0),
@@ -58,6 +61,9 @@ def expected_demand(pattern: str, base: float, day: int, rng_phase: float = 0.0)
         return base * (1 + 0.5 * math.sin(2 * math.pi * (day / 365 + rng_phase)))
     if pattern == "weekday":
         return base * WEEKDAY_SHAPE[day % 7]
+    if pattern == "fading":
+        start = 365 + 180 * rng_phase
+        return base * 0.5 ** (max(0.0, day - start) / FADE_HALF_LIFE)
     if pattern in ("steady", "intermittent"):
         return base
     raise ValueError(f"unknown pattern {pattern!r}")
@@ -69,7 +75,7 @@ def make_demand(rng: random.Random, pattern: str, base: float, days: int) -> lis
     demand = []
     for day in range(days):
         mean = expected_demand(pattern, base, day, phase)
-        if pattern == "intermittent":
+        if pattern in ("intermittent", "fading"):
             # About one day in six has demand; those days are six times bigger.
             demand.append(1 + noisy_count(rng, 6 * mean) if rng.random() < 1 / 6 else 0)
         else:
@@ -108,7 +114,7 @@ def write_dataset(folder, skus: int = 40, days: int = 731, seed: int = 7) -> Non
         sku = f"SKU{number + 1:03d}"
         pattern = PATTERNS[number % len(PATTERNS)]
         base = round(rng.lognormvariate(1.6, 0.8), 2)
-        if pattern == "intermittent":
+        if pattern in ("intermittent", "fading"):
             base = min(base, 2.5)
         cost = round(rng.uniform(2, 40), 2)
         price = round(cost * rng.uniform(1.4, 2.2), 2)

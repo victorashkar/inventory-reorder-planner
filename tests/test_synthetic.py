@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from statistics import mean, pstdev
 
-from stockplan.synthetic import (PATTERNS, SUPPLIERS, WEEKDAY_SHAPE, make_demand,
-                                 make_lead_time, poisson, write_dataset)
+from stockplan.synthetic import (PATTERNS, SUPPLIERS, WEEKDAY_SHAPE, expected_demand,
+                                 make_demand, make_lead_time, poisson, write_dataset)
 
 
 class DrawTests(unittest.TestCase):
@@ -26,6 +26,13 @@ class DrawTests(unittest.TestCase):
     def test_intermittent_demand_is_mostly_zero(self):
         demand = make_demand(random.Random(3), "intermittent", 2, 2000)
         self.assertGreater(demand.count(0) / len(demand), 0.75)
+
+    def test_fading_demand_halves_every_60_days_in_the_second_year(self):
+        self.assertEqual(expected_demand("fading", 2, 300, 0.5), 2)
+        self.assertEqual(expected_demand("fading", 2, 455, 0.5), 2)
+        self.assertAlmostEqual(expected_demand("fading", 2, 575, 0.5), 0.5)
+        demand = make_demand(random.Random(6), "fading", 2, 900)
+        self.assertGreater(sum(demand[:365]), 10 * sum(demand[-200:]))
 
     def test_unknown_pattern_is_rejected(self):
         with self.assertRaises(ValueError):
