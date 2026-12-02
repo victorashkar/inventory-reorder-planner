@@ -12,7 +12,7 @@ from ..accuracy import compare_methods
 from ..budget import within_budget
 from ..compare import biggest_changes, summarize
 from ..classify import demand_pattern
-from ..evaluate import WARMUP, replay
+from ..evaluate import WARMUP, replay, replay_all
 from ..explain import METHOD_WORDS, explain
 from ..forecast import METHODS, moving_average
 from ..orders import STATUS, write_csv
@@ -24,6 +24,7 @@ from ..portfolio import (ItemNotFound, find, proposals, situations, split_for_re
 from ..slow_stock import DEAD_DAYS, SLOW_DAYS
 from ..slow_stock import write_csv as write_stock_csv
 from ..tradeoff import cheapest, exchange_curve
+from . import jobs
 from .charts import Series, line_chart
 from .store import database, has_data, load_sample, load_uploads
 
@@ -201,6 +202,32 @@ def replay_page():
                            counted=days - WARMUP, warmup=WARMUP,
                            cheapest=min(results, key=lambda name: results[name].total_cost),
                            chart=stock_chart(dbm.last_day(database()), trace[:days], policy))
+
+
+@blueprint.post("/replay/all")
+def start_replay_all():
+    """Check the input here, so that a mistake is a message at once, then run."""
+    if not has_data():
+        return redirect(url_for("pages.overview"))
+    days = whole_number(request.form.get("days", "240"), "days")
+    pairs = split_for_replay(situations(database(), st.load(database())), days)
+    key = jobs.start(lambda job: replay_all(pairs, step=job.step), len(pairs) * len(POLICIES))
+    return redirect(url_for("pages.replay_all_page", key=key, days=days, items=len(pairs)))
+
+
+@blueprint.get("/replay/all/<key>")
+def replay_all_page(key):
+    job = jobs.JOBS.get(key)
+    if job is None:
+        abort(404, "This replay is no longer kept; start it again from the Replay page.")
+    if job.error:
+        raise ValueError(job.error)
+    results = job.result
+    return render_template("replay_all.html", job=job, results=results, warmup=WARMUP,
+                           days=request.args.get("days", type=int),
+                           items=request.args.get("items", type=int),
+                           cheapest=min(results, key=lambda name: results[name].total_cost)
+                           if results else None)
 
 
 def stock_chart(last, trace, policy):

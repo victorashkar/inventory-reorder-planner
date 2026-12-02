@@ -11,7 +11,7 @@ from pathlib import Path
 from stockplan import database as dbm
 from stockplan import settings as st
 from stockplan.cli import main
-from stockplan.evaluate import replay
+from stockplan.evaluate import replay, replay_all
 from stockplan.explain import METHOD_WORDS
 from stockplan.compare import summarize
 from stockplan.plan_table import plan_rows
@@ -21,7 +21,7 @@ from stockplan.synthetic import write_dataset
 from stockplan.tradeoff import exchange_curve
 
 try:
-    from stockplan.web import create_app
+    from stockplan.web import create_app, jobs
 except ImportError:
     raise unittest.SkipTest("Flask is not installed") from None
 
@@ -368,6 +368,54 @@ class ReplayPageTests(LoadedApp):
                              ("sku=GHOST", "no item"), ("policy=magic", "unknown policy")):
             with self.subTest(query):
                 self.assertIn(words, self.page(f"/replay?{query}", 400))
+
+
+class ReplayAllPageTests(LoadedApp):
+    def start(self, days):
+        answer = self.client.post("/replay/all", data={"days": days})
+        self.assertEqual(answer.status_code, 302, answer.text)
+        address = answer.headers["Location"]
+        jobs.JOBS[address.split("/")[-1].split("?")[0]].thread.join()
+        return address
+
+    def test_every_policy_over_every_item(self):
+        address = self.start("120")
+        text = self.page(address)
+        db = dbm.connect(self.path)
+        pairs = split_for_replay(situations(db, st.Settings()), 120)
+        db.close()
+        for policy, result in replay_all(pairs).items():
+            with self.subTest(policy):
+                self.assertIn(f'<td class="n">{result.total_cost:,.2f}</td>', text)
+        self.assertIn("Replay of all 5 items, last 120 days", text)
+        self.assertNotIn('http-equiv="refresh"', text)
+
+    def test_progress_while_running(self):
+        job = jobs.Job(total=14, done=3)
+        jobs.JOBS["running"] = job
+        text = self.page("/replay/all/running?days=120&items=2")
+        self.assertIn("3 of 14 item and policy pairs done", text)
+        self.assertIn('http-equiv="refresh"', text)
+
+    def test_mistakes(self):
+        self.assertIn("not a whole number", self.client.post("/replay/all", data={"days": "x"}).text)
+        self.assertIn("must be longer", self.page(self.start("30"), 400))
+        self.assertIn("no longer kept", self.page("/replay/all/nothing", 404))
+
+
+class JobTests(unittest.TestCase):
+    def test_result_error_and_only_the_last_finished_jobs_kept(self):
+        jobs.JOBS.clear()
+        for n in range(8):
+            key = jobs.start(lambda job, n=n: n, total=1)
+            jobs.JOBS[key].thread.join()
+        self.assertEqual((jobs.JOBS[key].result, len(jobs.JOBS)), (7, jobs.KEEP + 1))
+
+        def fails(job):
+            raise ValueError("no history")
+        key = jobs.start(fails, 1)
+        jobs.JOBS[key].thread.join()
+        self.assertEqual((jobs.JOBS[key].finished, jobs.JOBS[key].error), (True, "no history"))
 
 
 class TradeoffPageTests(LoadedApp):

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Replay of all items{% endblock %}
+{% block head %}{% if not job.finished %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block main %}
+<h1>Replay of all {{ items }} items, last {{ days }} days</h1>
+{% if not job.finished %}
+<p role="status">Replaying: {{ job.done }} of {{ job.total }} item and policy pairs done.
+This page reloads itself every two seconds.</p>
+<progress max="{{ job.total }}" value="{{ job.done }}">{{ job.done }} of {{ job.total }}</progress>
+{% else %}
+<p class="note">Each policy, on every item, planned with what was sold before and again every
+28 days. The first {{ warmup }} days are run but not counted. One random draw of delivery
+times; unmet demand is lost. Total cost is holding + ordering + lost sales - discount.</p>
+<div class="scroll"><table>
+  <caption>Lowest total cost: {{ cheapest }}</caption>
+  <thead><tr><th>Policy</th><th class="n">Fill rate</th><th class="n">Cycles without stockout</th>
+    <th class="n">Days short</th><th class="n">Holding cost</th><th class="n">Ordering cost</th>
+    <th class="n">Lost sales</th><th class="n">Discount</th><th class="n">Total cost</th></tr></thead>
+  <tbody>{% for name, r in results.items() %}
+  <tr><th scope="row">{{ name }}</th><td class="n">{{ r.fill_rate|percent }}</td>
+    <td class="n">{{ r.cycle_service|percent }}</td><td class="n">{{ r.stockout_days }}</td>
+    <td class="n">{{ r.holding_cost|money }}</td><td class="n">{{ r.order_cost|money }}</td>
+    <td class="n">{{ r.lost_sales|money }}</td><td class="n">{{ r.discount|money }}</td>
+    <td class="n">{{ r.total_cost|money }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p><a href="{{ url_for('pages.replay_page') }}">Back to the replay of one item</a></p>
+{% endif %}
+{% endblock %}

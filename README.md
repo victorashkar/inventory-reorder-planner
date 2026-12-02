@@ -31,7 +31,7 @@ taken, add `--port 8001`.)
 | an item | chart of sales and forecast, each step of its calculation, all forecasts compared |
 | Orders | what to order today, most urgent first, open orders to chase, fit to a budget, CSV download |
 | Slow stock | dead, slow and spoiling stock, and the money above what the policy would hold |
-| Replay | one item under every policy over past months: stockouts, stock, costs, chart |
+| Replay | one item under every policy over past months: stockouts, stock, costs, chart; all items at once, with progress |
 | Service cost | what each percent of service costs in stock and saves in lost sales |
 | Data | load your own CSV files; a wrong row is named and nothing is replaced |
 | Settings | policy, service target per class, holding cost, cost of a lost sale; compare with the saved settings before saving |

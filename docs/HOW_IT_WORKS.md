@@ -124,6 +124,7 @@ lowest sum is the cheapest level.
 ## 10. The web pages (`web/`)
 
 `pages.py` has one function per page and calls the modules above; it has no formulas of its
-own. `store.py` loads files into a separate database first and replaces the current data
+own. The replay of all items takes about half a minute, so `jobs.py` runs it in the
+background and its page reloads itself to show how far it is. `store.py` loads files into a separate database first and replaces the current data
 only if everything is right. `charts.py` draws lines as SVG. `portfolio.py` joins data and
 settings for both the pages and the command line.

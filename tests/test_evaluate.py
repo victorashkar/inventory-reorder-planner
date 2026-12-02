@@ -69,6 +69,15 @@ class ReplayTests(unittest.TestCase):
         never = evaluate.replay(situation(past), future, "demand_spread", replan_days=999)
         self.assertGreater(often.fill_rate, never.fill_rate)
 
+    def test_replay_all_adds_up_every_item_and_counts_the_steps(self):
+        pairs = [(situation(noisy(1)), noisy(5, 100)), (situation(noisy(2)), noisy(6, 100))]
+        steps = []
+        found = evaluate.replay_all(pairs, step=lambda: steps.append(1))
+        self.assertEqual(list(found), list(POLICIES))
+        self.assertEqual(len(steps), 2 * len(POLICIES))
+        self.assertEqual(found["resampled"], evaluate.combine(
+            [evaluate.replay(now, future, "resampled") for now, future in pairs]))
+
     def test_combine_adds_up(self):
         one = evaluate.replay(situation(noisy()), noisy(5, 150), "forecast_error")
         two = evaluate.combine([one, one])

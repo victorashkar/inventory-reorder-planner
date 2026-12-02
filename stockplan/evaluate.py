@@ -64,6 +64,21 @@ def replay(now: Situation, future: list[float], policy: str, seeds=(1,),
     return combine(results)
 
 
+def replay_all(pairs: list[tuple[Situation, list[float]]], seeds=(1,),
+               step=lambda: None) -> dict[str, Result]:
+    """Every policy over every (known situation, hidden demand) pair, added up per
+    policy. `step()` is called after each item and policy, len(pairs) x
+    len(POLICIES) times, so that a caller can show progress."""
+    results = {}
+    for policy in POLICIES:
+        parts = []
+        for now, future in pairs:
+            parts.append(replay(now, future, policy, seeds))
+            step()
+        results[policy] = combine(parts)
+    return results
+
+
 def combine(results: list[Result]) -> Result:
     """Add up results of many items (or many repetitions)."""
     return Result(*(sum(getattr(result, field) for result in results)

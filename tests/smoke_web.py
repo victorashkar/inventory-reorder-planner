@@ -30,6 +30,10 @@ def main(address):
         if words not in text:
             raise SystemExit(f"{page}: {words!r} is not on the page")
         print(f"{page}: ok")
+    with urlopen(address + "/replay/all", data=b"days=120", timeout=60) as answer:
+        if "Replay of all 40 items" not in answer.read().decode():
+            raise SystemExit("/replay/all did not start")
+    print("/replay/all: ok")
 
 
 if __name__ == "__main__":

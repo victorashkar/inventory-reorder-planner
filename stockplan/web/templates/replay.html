@@ -32,5 +32,10 @@ ordering + lost sales - discount from price breaks.</p>
     <td class="n">{{ (r.total_cost / draws)|money }}</td></tr>{% endfor %}</tbody>
 </table></div>
 <p class="note">One item over a few months is a small sample: a policy that looks cheapest here
-may have been lucky. The benchmark compares the policies over many items.</p>
+may have been lucky.</p>
+<form method="post" action="{{ url_for('pages.start_replay_all') }}">
+  <input type="hidden" name="days" value="{{ days }}">
+  <button>Replay all items over the same {{ days }} days</button>
+  <span class="note">Takes about half a second per item and policy; the page shows how far it is.</span>
+</form>
 {% endblock %}

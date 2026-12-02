@@ -9,7 +9,7 @@ from . import database as dbm
 from .accuracy import choose_method, compare_methods
 from .budget import within_budget
 from .classify import abc_classes, demand_pattern, xyz_class
-from .evaluate import combine, replay
+from .evaluate import replay_all
 from .explain import explain
 from .forecast import METHODS
 from .orders import write_csv
@@ -183,9 +183,7 @@ def cmd_simulate(args):
     db.close()
     pairs = split_for_replay(cases, args.days)
     rows = []
-    for policy in POLICIES:
-        total = combine([
-            replay(now, future, policy, range(args.repeats)) for now, future in pairs])
+    for policy, total in replay_all(pairs, range(args.repeats)).items():
         rows.append([policy, total.fill_rate * 100, total.cycle_service * 100,
                      total.stockout_days / args.repeats, total.holding_cost / args.repeats,
                      total.order_cost / args.repeats, total.lost_sales / args.repeats,
