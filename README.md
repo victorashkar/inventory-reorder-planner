@@ -61,6 +61,7 @@ python benchmark.py                   # reproduce docs/RESULTS.md
 | `sales.csv` | date, sku, units, in_stock (0 if the item ran out that day) |
 | `deliveries.csv` | supplier, ordered, received |
 | `stock.csv` | sku, on_hand, on_order (optional; needed for orders) |
+| `open_orders.csv` | sku, quantity, due (optional; must add up to on_order) |
 
 Dates are written 2024-01-31. Files are UTF-8, including those saved by Excel as "CSV UTF-8".
 
@@ -117,7 +118,8 @@ flowchart LR
   policies may be different on real sales.
 - One warehouse, items planned one by one: no joint orders, quantity discounts, storage
   limits, shelf life or substitute products.
-- Open orders have no arrival date, so an open order that is late is not noticed.
+- An open order is assumed to come complete on its due date; units on order without an
+  `open_orders.csv` row are assumed to come today.
 - Only `last_year` knows about the time of year, and it has one past year to learn from. Promotions
   and holidays are unknown to every method.
 - In the simulation, lost demand is known exactly when re-planning; a real planner sees only

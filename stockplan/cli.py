@@ -106,12 +106,13 @@ def cmd_orders(args):
             write_csv(found, handle)
         print(f"Wrote {len(found)} rows to {args.csv}")
         return
-    rows = [[p.item.sku, p.item.supplier, p.status, p.on_hand, p.on_order, p.level,
-             p.quantity, p.value] for p in found if p.quantity]
-    print_table(["sku", "supplier", "status", "on hand", "on order", "reorder at",
+    rows = [[p.item.sku, p.item.supplier, p.status, p.on_hand, p.on_order, p.overdue, p.level,
+             p.quantity, p.value] for p in found if p.quantity or p.status == "chase"]
+    print_table(["sku", "supplier", "status", "on hand", "on order", "overdue", "reorder at",
                  "order", "value"], rows)
-    print(f"{len(rows)} of {len(found)} items to order, "
-          f"{sum(p.value for p in found):,.2f} in total")
+    print(f"{sum(1 for p in found if p.quantity)} of {len(found)} items to order, "
+          f"{sum(p.value for p in found):,.2f} in total; "
+          f"{sum(1 for p in found if p.status == 'chase')} open orders to chase")
 
 
 def cmd_forecasts(args):

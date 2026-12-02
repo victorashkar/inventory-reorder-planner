@@ -250,6 +250,15 @@ class OrdersPageTests(LoadedApp):
             main(["orders", "--db", str(self.path), "--csv", str(target)])
         self.assertEqual(target.read_text().split(), self.page("/orders.csv").split())
 
+    def test_overdue_open_order(self):
+        self.change("UPDATE stock SET on_hand = 0, on_order = 900 WHERE sku = 'SKU002'")
+        self.change("INSERT INTO open_orders VALUES ('SKU002', 900, '2025-02-01')")
+        text = self.page("/orders")
+        self.assertIn("<dt>Open orders to chase</dt><dd>1</dd>", text)
+        self.assertRegex(text, r'SKU002</a></th>\s*<td>\w+</td><td title="[^"]*">chase</td>')
+        self.assertIn('<td class="n">900</td>\n    <td class="n">900</td>', text)
+        self.assertIn("the due date on 2025-02-04.", text)
+
     def test_without_stock(self):
         self.change("DELETE FROM stock")
         self.assertIn("load a stock.csv", self.page("/orders", 400))

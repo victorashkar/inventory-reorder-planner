@@ -72,9 +72,15 @@ one by hand.
 
 ## 7. What to order today (`orders.py`)
 
-Stock position = on hand + on order. At or below the reorder point: order. If the position is
-less than the demand of one delivery time, it is already late and someone should call the
-supplier. More than a year of demand is reported as excess.
+Stock position = on hand + on order. At or below the reorder point: order. More than a year
+of demand is reported as excess.
+
+Then the shelf is followed day by day: it sells the forecast each day, and an open order
+(`open_orders.csv`) is added on its due date, if the shelf has not run empty before. An order
+placed today arrives after one delivery time. If the shelf is empty before that, the item is
+*late*: order now and ask for speed. If enough is on order but it comes too late, or its due date
+has passed, the item is *chase*: call the supplier about the open order. An order past its due
+date is not counted on, because nobody knows when it will come.
 
 ## 8. Does it work? (`simulate.py`, `evaluate.py`)
 

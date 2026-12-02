@@ -10,7 +10,7 @@
 {% endif %}
 <form method="post" enctype="multipart/form-data">
   {% for table, columns in tables.items() %}
-  <label>{{ table }}.csv{{ " (optional, needed for orders)" if table == "stock" }}
+  <label>{{ table }}.csv{{ " (optional, needed for orders)" if table in optional }}
     <input type="file" name="{{ table }}" accept=".csv,text/csv">
     <span class="note">Columns: {{ columns|join(", ") }}.
     <a href="{{ url_for('pages.template', table=table) }}">Empty file</a></span></label>

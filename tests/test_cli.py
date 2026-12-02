@@ -124,19 +124,23 @@ class OrdersTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.folder, self.db = Path(self.temp.name), Path(self.temp.name) / "stock.db"
         call("generate", self.folder, "--skus", 6, "--days", 300)
+        (self.folder / "open_orders.csv").write_text("sku,quantity,due\n")
 
     def tearDown(self):
         self.temp.cleanup()
 
     def test_only_items_to_order_are_listed_and_the_total_matches(self):
         (self.folder / "stock.csv").write_text(
-            "sku,on_hand,on_order\nSKU001,0,0\nSKU002,90000,0\n")
+            "sku,on_hand,on_order\nSKU001,0,0\nSKU002,90000,0\nSKU003,0,500\n")
+        (self.folder / "open_orders.csv").write_text("sku,quantity,due\nSKU003,500,2024-01-02\n")
         call("load", self.folder, "--db", self.db)
         code, out, _ = call("orders", "--db", self.db)
         self.assertEqual(code, 0)
         self.assertIn("SKU001", out)
         self.assertNotIn("SKU002", out)
-        self.assertIn("1 of 2 items to order", out)
+        self.assertRegex(out, r"SKU003 .* chase .* 500 .* 500 ")
+        self.assertIn("1 of 3 items to order", out)
+        self.assertIn("1 open orders to chase", out)
 
     def test_csv_has_every_item(self):
         call("load", self.folder, "--db", self.db)

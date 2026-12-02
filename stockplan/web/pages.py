@@ -92,7 +92,8 @@ def orders():
     for p in to_order:
         by_supplier[p.item.supplier] = by_supplier.get(p.item.supplier, 0) + p.value
     return render_template("orders.html", proposals=found, status=STATUS, to_order=to_order,
-                           by_supplier=sorted(by_supplier.items()))
+                           by_supplier=sorted(by_supplier.items()),
+                           today=dbm.last_day(database()) + timedelta(days=1))
 
 
 @blueprint.get("/orders.csv")
@@ -191,7 +192,7 @@ def change_settings():
 
 @blueprint.get("/data")
 def data():
-    return render_template("data.html", tables=dbm.COLUMNS)
+    return render_template("data.html", tables=dbm.COLUMNS, optional=dbm.OPTIONAL)
 
 
 @blueprint.post("/data")
@@ -199,8 +200,8 @@ def upload():
     try:
         counts = load_uploads(request.files)
     except ValueError as error:
-        return render_template("data.html", tables=dbm.COLUMNS, problem=str(error)), 400
-    return render_template("data.html", tables=dbm.COLUMNS, counts=counts)
+        return render_template("data.html", tables=dbm.COLUMNS, optional=dbm.OPTIONAL, problem=str(error)), 400
+    return render_template("data.html", tables=dbm.COLUMNS, optional=dbm.OPTIONAL, counts=counts)
 
 
 @blueprint.get("/template/<table>.csv")
