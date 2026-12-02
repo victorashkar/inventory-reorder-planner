@@ -35,6 +35,11 @@ CREATE TABLE IF NOT EXISTS stock (
     on_hand  INTEGER NOT NULL CHECK (on_hand >= 0),
     on_order INTEGER NOT NULL CHECK (on_order >= 0)
 );
+CREATE TABLE IF NOT EXISTS open_orders (
+    sku      TEXT NOT NULL REFERENCES items(sku),
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    due      TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS settings (
     name  TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -62,6 +67,7 @@ PLAIN_WORDS = {
     "on_hand >= 0": "on_hand cannot be negative",
     "on_order >= 0": "on_order cannot be negative",
     "received >= ordered": "received is before ordered",
+    "quantity > 0": "quantity must be above zero",
 }
 
 
@@ -119,7 +125,10 @@ COLUMNS = {
     "sales": {"date": _day, "sku": _name, "units": _whole, "in_stock": _whole},
     "deliveries": {"supplier": _name, "ordered": _day, "received": _day},
     "stock": {"sku": _name, "on_hand": _whole, "on_order": _whole},
+    "open_orders": {"sku": _name, "quantity": _whole, "due": _day},
 }
+# Files that may be missing: they are only needed to propose orders.
+OPTIONAL = ("stock", "open_orders")
 
 
 def load_csv(db: sqlite3.Connection, table: str, path) -> int:
@@ -159,22 +168,21 @@ def _load_rows(db: sqlite3.Connection, table: str, path: Path) -> int:
             except (sqlite3.IntegrityError, OverflowError) as error:
                 raise DataError(f"{where}: {plain_reason(error)}") from error
             count += 1
-        if count == 0:
+        if count == 0 and table != "open_orders":  # nothing on order is an answer
             raise DataError(f"{path.name}: the file has no rows")
     return count
 
 
 def load_folder(db: sqlite3.Connection, folder) -> dict[str, int]:
-    """Load the CSV files of a folder. Returns the row count of each.
-
-    stock.csv may be missing: it is only needed to propose orders.
-    """
+    """Load the CSV files of a folder. Returns the row count of each."""
     counts = {}
     for table in COLUMNS:
         path = Path(folder) / f"{table}.csv"
-        if table != "stock" or path.exists():
+        if table not in OPTIONAL or path.exists():
             counts[table] = load_csv(db, table, path)
     _check_calendar(db)
+    if "open_orders" in counts:
+        _check_open_orders(db)
     return counts
 
 
@@ -188,6 +196,35 @@ def _check_calendar(db: sqlite3.Connection) -> None:
     if (last - first).days > MAX_YEARS * 366:
         raise DataError(f"sales.csv: dates run from {first} to {last}, more than "
                         f"{MAX_YEARS} years; is one of them mistyped?")
+
+
+OPEN_ORDER_SQL = """
+SELECT stock.sku, stock.on_order, COALESCE(SUM(open_orders.quantity), 0) AS listed
+FROM stock LEFT JOIN open_orders ON open_orders.sku = stock.sku
+GROUP BY stock.sku HAVING listed != stock.on_order
+UNION ALL
+SELECT sku, 0, SUM(quantity) FROM open_orders
+WHERE sku NOT IN (SELECT sku FROM stock) GROUP BY sku
+ORDER BY 1
+"""
+
+
+def _check_open_orders(db: sqlite3.Connection) -> None:
+    """The open orders of a SKU must add up to its on_order in stock.csv."""
+    wrong = db.execute(OPEN_ORDER_SQL).fetchone()
+    if wrong:
+        sku, on_order, listed = wrong
+        raise DataError(f"open_orders.csv: {sku} has {listed} units on order, "
+                        f"stock.csv says {on_order}")
+
+
+def open_orders(db: sqlite3.Connection) -> dict[str, list[tuple[date, int]]]:
+    """(due date, units) of each open order, soonest first, for each SKU."""
+    result = {}
+    for sku, due, quantity in db.execute(
+            "SELECT sku, due, quantity FROM open_orders ORDER BY sku, due"):
+        result.setdefault(sku, []).append((date.fromisoformat(due), quantity))
+    return result
 
 
 def stock_levels(db: sqlite3.Connection) -> dict[str, tuple[int, int]]:

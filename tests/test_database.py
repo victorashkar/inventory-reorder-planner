@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import date
 from statistics import mean, stdev
 
 from stockplan import database as dbm
@@ -29,7 +30,8 @@ class LoadTests(Base):
     def test_loads_a_whole_generated_folder(self):
         write_dataset(self.folder, skus=3, days=30)
         self.assertEqual(dbm.load_folder(self.db, self.folder),
-                         {"items": 3, "sales": 90, "deliveries": 240, "stock": 3})
+                         {"items": 3, "sales": 90, "deliveries": 240, "stock": 3,
+                          "open_orders": 0})
         self.assertEqual([i.sku for i in dbm.get_items(self.db)],
                          ["SKU001", "SKU002", "SKU003"])
 
@@ -149,6 +151,7 @@ class StockTests(Base):
     def test_stock_file_is_optional(self):
         write_dataset(self.folder, skus=2, days=30)
         (self.folder / "stock.csv").unlink()
+        (self.folder / "open_orders.csv").unlink()
         self.assertNotIn("stock", dbm.load_folder(self.db, self.folder))
         self.assertEqual(dbm.stock_levels(self.db), {})
 
@@ -163,6 +166,47 @@ class StockTests(Base):
                            ("B,1,0", "not in items.csv"), ("A,1,0\nA,1,0", "listed twice")):
             with self.subTest(row), self.assertRaisesRegex(dbm.DataError, words):
                 self.load("stock", "sku,on_hand,on_order\n" + row + "\n")
+
+
+class OpenOrderTests(Base):
+    def setUp(self):
+        super().setUp()
+        write_dataset(self.folder, skus=2, days=30)
+        (self.folder / "stock.csv").write_text("sku,on_hand,on_order\nSKU001,5,30\nSKU002,8,0\n")
+
+    def orders(self, text):
+        (self.folder / "open_orders.csv").write_text("sku,quantity,due\n" + text)
+        return dbm.load_folder(self.db, self.folder)
+
+    def test_open_orders_by_due_date(self):
+        self.orders("SKU001,20,2024-02-03\nSKU001,10,2024-01-30\n")
+        self.assertEqual(dbm.open_orders(self.db), {"SKU001": [
+            (date(2024, 1, 30), 10), (date(2024, 2, 3), 20)]})
+
+    def test_file_is_optional(self):
+        (self.folder / "open_orders.csv").unlink()
+        self.assertNotIn("open_orders", dbm.load_folder(self.db, self.folder))
+        self.assertEqual(dbm.open_orders(self.db), {})
+
+    def test_file_without_rows_means_nothing_on_order(self):
+        (self.folder / "stock.csv").write_text("sku,on_hand,on_order\nSKU001,5,0\n")
+        self.assertEqual(self.orders("")["open_orders"], 0)
+
+    def test_open_orders_need_the_stock_file(self):
+        (self.folder / "stock.csv").unlink()
+        with self.assertRaisesRegex(dbm.DataError, "stock.csv says 0"):
+            self.orders("SKU001,20,2024-02-03\n")
+
+    def test_must_add_up_to_on_order(self):
+        for rows, words in (("SKU001,20,2024-02-03\n", "SKU001 has 20 units on order, "
+                             "stock.csv says 30"),
+                            ("SKU001,30,2024-02-03\nSKU002,4,2024-02-03\n", "SKU002 has 4"),
+                            ("SKU001,30,2024-02-03\nSKU001,0,2024-02-03\n",
+                             "quantity must be above zero")):
+            self.db.close()
+            self.db = dbm.connect()
+            with self.subTest(rows), self.assertRaisesRegex(dbm.DataError, words):
+                self.orders(rows)
 
 
 class UnreadableFileTests(Base):

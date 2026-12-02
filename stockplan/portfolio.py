@@ -33,12 +33,19 @@ def situations(db: sqlite3.Connection, settings: Settings) -> list[Situation]:
 
 
 def proposals(db: sqlite3.Connection, settings: Settings) -> list[Proposal]:
-    """Order proposals, most urgent first, for every SKU in stock.csv."""
+    """Order proposals, most urgent first, for every SKU in stock.csv.
+
+    Stock is counted at the end of the last day of sales; the orders are for
+    the day after, so an open order due on that last day is already overdue.
+    """
     levels = dbm.stock_levels(db)
     if not levels:
         raise ValueError("there is no stock on hand to plan from; load a stock.csv")
-    policy = POLICIES[settings.policy]
-    return by_urgency([propose(now.item, policy(now), now.lead.mean, *levels[now.item.sku])
+    policy, last = POLICIES[settings.policy], dbm.last_day(db)
+    due = {sku: [((day - last).days, units) for day, units in orders]
+           for sku, orders in dbm.open_orders(db).items()}
+    return by_urgency([propose(now.item, policy(now), now.lead.mean, *levels[now.item.sku],
+                               due.get(now.item.sku, ()))
                        for now in situations(db, settings) if now.item.sku in levels])
 
 

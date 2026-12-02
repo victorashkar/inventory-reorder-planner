@@ -231,6 +231,7 @@ class OrdersPageTests(LoadedApp):
     def setUp(self):
         super().setUp()
         self.change("UPDATE stock SET on_hand = 100000, on_order = 0")
+        self.change("DELETE FROM open_orders")
         self.change("UPDATE stock SET on_hand = 0 WHERE sku = 'SKU003'")
 
     def test_table_and_totals(self):
