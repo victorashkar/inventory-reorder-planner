@@ -34,7 +34,7 @@ taken, add `--port 8001`.)
 | Replay | one item under every policy over past months: stockouts, stock, costs, chart |
 | Service cost | what each percent of service costs in stock and saves in lost sales |
 | Data | load your own CSV files; a wrong row is named and nothing is replaced |
-| Settings | policy, service target per class, holding cost, cost of a lost sale |
+| Settings | policy, service target per class, holding cost, cost of a lost sale; compare with the saved settings before saving |
 
 ## Command line
 

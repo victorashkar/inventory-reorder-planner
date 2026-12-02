@@ -10,6 +10,7 @@ from .. import database as dbm
 from .. import settings as st
 from ..accuracy import compare_methods
 from ..budget import within_budget
+from ..compare import biggest_changes, summarize
 from ..classify import demand_pattern
 from ..evaluate import WARMUP, replay
 from ..explain import METHOD_WORDS, explain
@@ -248,6 +249,24 @@ def change_settings():
                                words=POLICY_WORDS, problem=str(error)), 400
     st.save(database(), chosen)
     return redirect(url_for("pages.overview"))
+
+
+@blueprint.post("/settings/compare")
+def compare_settings():
+    """The settings typed in, against the saved ones, without saving."""
+    saved = st.load(database())
+    try:
+        chosen = settings_from(request.form)
+    except ValueError as error:
+        return render_template("settings.html", settings=saved, words=POLICY_WORDS,
+                               problem=str(error)), 400
+    if not has_data():
+        raise ValueError("load data first; there is nothing to compare yet")
+    before, after = plan_rows(database(), saved), plan_rows(database(), chosen)
+    return render_template("settings.html", settings=chosen, words=POLICY_WORDS, saved=saved,
+                           summaries=(summarize(before, saved.holding_rate),
+                                      summarize(after, chosen.holding_rate)),
+                           changes=biggest_changes(before, after))
 
 
 @blueprint.get("/data")

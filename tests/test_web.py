@@ -13,6 +13,7 @@ from stockplan import settings as st
 from stockplan.cli import main
 from stockplan.evaluate import replay
 from stockplan.explain import METHOD_WORDS
+from stockplan.compare import summarize
 from stockplan.plan_table import plan_rows
 from stockplan.planner import POLICIES
 from stockplan.portfolio import find, situations, split_for_replay
@@ -209,6 +210,25 @@ class SettingsPageTests(LoadedApp):
                 self.assertEqual(answer.status_code, 400)
                 self.assertIn(words, answer.text)
         self.assertIn("<dd>forecast_error</dd>", self.page("/"))
+
+    def test_compare_before_saving(self):
+        answer = self.client.post("/settings/compare", data={**self.GOOD, "policy": "forecast_error",
+                                                              "service_a": "99.5"})
+        self.assertEqual(answer.status_code, 200, answer.text)
+        self.assertIn("<th scope=\"row\">Money in safety stock</th>", answer.text)
+        self.assertIn('value="99.5"', answer.text)
+        db = dbm.connect(self.path)
+        saved = st.load(db)
+        before = summarize(plan_rows(db, saved), saved.holding_rate)
+        db.close()
+        self.assertEqual(saved, st.Settings())  # nothing was saved
+        self.assertIn(f'<td class="n">{before.safety_value:,.2f}</td>', answer.text)
+        self.assertIn("Items whose safety stock changes most", answer.text)
+
+    def test_compare_wrong_entry(self):
+        answer = self.client.post("/settings/compare", data={**self.GOOD, "service_a": "x"})
+        self.assertEqual(answer.status_code, 400)
+        self.assertIn("is not a number", answer.text)
 
     def test_every_policy_is_offered_and_works(self):
         text = self.page("/settings")
