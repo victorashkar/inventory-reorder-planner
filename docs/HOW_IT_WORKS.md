@@ -68,7 +68,9 @@ Reorder point = forecast for the protection period + safety stock. The order siz
 the size at which ordering costs and holding costs a year are equal, at most 90 days of
 demand, rounded up to whole packs. If the supplier sells cheaper from a certain quantity on
 (`discounts.py`), the program also prices the smallest order that gets each lower price, adds up
-buying, ordering and holding for a year, and takes the cheapest. A *policy* is one combination
+buying, ordering and holding for a year, and takes the cheapest. An item with a shelf life may
+not be ordered beyond what sells before it spoils: the safety stock is sold first, so the
+limit is demand per day x shelf life - safety stock. A *policy* is one combination
 of these choices.
 `explain.py` writes out every step for one item. [WORKED_EXAMPLE.md](WORKED_EXAMPLE.md) does
 one by hand.

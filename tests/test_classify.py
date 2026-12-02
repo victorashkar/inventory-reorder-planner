@@ -8,7 +8,7 @@ class AbcTests(unittest.TestCase):
     def classes(self, units):
         db = dbm.connect()
         for sku, count in units.items():
-            db.execute("INSERT INTO items VALUES (?, 'S', 1, 1, 5, 1, 1)", (sku,))
+            db.execute("INSERT INTO items VALUES (?, 'S', 1, 1, 5, 1, 1, NULL)", (sku,))
             if count:
                 db.execute("INSERT INTO sales VALUES (?, '2024-01-01', ?, 1)", (sku, count))
         result = {sku: label for sku, _, label in abc_classes(db)}

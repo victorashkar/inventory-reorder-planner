@@ -114,7 +114,8 @@ def write_dataset(folder, skus: int = 40, days: int = 731, seed: int = 7) -> Non
         price = round(cost * rng.uniform(1.4, 2.2), 2)
         pack = rng.choice([1, 1, 6, 12])
         items.append([sku, rng.choice(names), cost, price,
-                      rng.choice([15, 25, 40]), pack, pack * rng.choice([1, 2])])
+                      rng.choice([15, 25, 40]), pack, pack * rng.choice([1, 2]),
+                      45 if number % 7 == 3 else ""])  # some spoil after 45 days
         demand = make_demand(rng, pattern, base, days)
         empty_days = set()
         for _ in range(rng.choice([0, 1, 2, 3])):
@@ -143,7 +144,7 @@ def write_dataset(folder, skus: int = 40, days: int = 731, seed: int = 7) -> Non
             due = last + timedelta(days=rng.randint(-4, SUPPLIERS[supplier][0]))
             open_orders.append([sku, on_order, due.isoformat()])
     breaks = []
-    for sku, _, cost, _, _, pack, _ in items[::3]:
+    for sku, _, cost, _, _, pack, *_ in items[::3]:
         # About two months of demand at 3 to 8 percent off, in whole packs.
         usual = sum(row[2] for row in truth if row[1] == sku) / days
         least = max(2, pack * round(usual * 60 / pack))
@@ -152,7 +153,7 @@ def write_dataset(folder, skus: int = 40, days: int = 731, seed: int = 7) -> Non
     _write(folder / "stock.csv", ["sku", "on_hand", "on_order"], stock)
     _write(folder / "open_orders.csv", ["sku", "quantity", "due"], open_orders)
     _write(folder / "items.csv", ["sku", "supplier", "unit_cost", "unit_price",
-                                  "order_cost", "pack_size", "min_order"], items)
+                                  "order_cost", "pack_size", "min_order", "shelf_life"], items)
     _write(folder / "sales.csv", ["date", "sku", "units", "in_stock"], sales)
     _write(folder / "true_demand.csv", ["date", "sku", "units"], truth)
     _write(folder / "deliveries.csv", ["supplier", "ordered", "received"], deliveries)

@@ -147,6 +147,18 @@ class PlainMessageTests(Base):
                     self.load(table, heads[table] + row + "\n")
 
 
+class ShelfLifeTests(Base):
+    def test_column_may_be_left_out_or_empty(self):
+        self.load("items", ITEMS + "A,S,1,2,5,1,1\n")
+        self.load("items", ITEMS.strip() + ",shelf_life\nB,S,1,2,5,1,1,\nC,S,1,2,5,1,1,30\n")
+        self.assertEqual([item.shelf_life for item in dbm.get_items(self.db)], [None, None, 30])
+
+    def test_bad_shelf_life(self):
+        for value, words in (("0", "at least 1 day"), ("ten", "not a whole number")):
+            with self.subTest(value), self.assertRaisesRegex(dbm.DataError, words):
+                self.load("items", ITEMS.strip() + f",shelf_life\nA,S,1,2,5,1,1,{value}\n")
+
+
 class StockTests(Base):
     def test_stock_file_is_optional(self):
         write_dataset(self.folder, skus=2, days=30)

@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS items (
     unit_price REAL NOT NULL CHECK (unit_price >= unit_cost),
     order_cost REAL NOT NULL CHECK (order_cost >= 0),
     pack_size  INTEGER NOT NULL CHECK (pack_size >= 1),
-    min_order  INTEGER NOT NULL CHECK (min_order >= 1)
+    min_order  INTEGER NOT NULL CHECK (min_order >= 1),
+    shelf_life INTEGER CHECK (shelf_life >= 1)
 );
 CREATE TABLE IF NOT EXISTS sales (
     sku      TEXT NOT NULL REFERENCES items(sku),
@@ -67,6 +68,7 @@ PLAIN_WORDS = {
     "order_cost >= 0": "order_cost cannot be negative",
     "pack_size >= 1": "pack_size must be at least 1",
     "min_order >= 1": "min_order must be at least 1",
+    "shelf_life >= 1": "shelf_life must be at least 1 day",
     "units >= 0": "units cannot be negative",
     "in_stock IN": "in_stock must be 0 or 1",
     "UNIQUE constraint failed: stock": "this sku is listed twice",
@@ -119,6 +121,11 @@ def _number(text: str) -> float:
     return value
 
 
+def _days_or_blank(text: str):
+    """Whole days, or None when left empty."""
+    return _whole(text) if text.strip() else None
+
+
 def _name(text: str) -> str:
     if not text.strip():
         raise ValueError("a name is empty")
@@ -129,13 +136,16 @@ def _name(text: str) -> str:
 COLUMNS = {
     "items": {"sku": _name, "supplier": _name, "unit_cost": _number,
               "unit_price": _number, "order_cost": _number, "pack_size": _whole,
-              "min_order": _whole},
+              "min_order": _whole, "shelf_life": _days_or_blank},
     "sales": {"date": _day, "sku": _name, "units": _whole, "in_stock": _whole},
     "deliveries": {"supplier": _name, "ordered": _day, "received": _day},
     "stock": {"sku": _name, "on_hand": _whole, "on_order": _whole},
     "open_orders": {"sku": _name, "quantity": _whole, "due": _day},
     "price_breaks": {"sku": _name, "min_quantity": _whole, "unit_cost": _number},
 }
+# Columns that may be left out of a file; they are then empty.
+OPTIONAL_COLUMNS = {"shelf_life"}
+
 # Files that may be missing, and what they add.
 OPTIONAL = {
     "stock": "needed for orders",
@@ -163,17 +173,18 @@ def _load_rows(db: sqlite3.Connection, table: str, path: Path) -> int:
     # utf-8-sig drops the invisible mark Excel puts at the start of a CSV file.
     with path.open(newline="", encoding="utf-8-sig") as handle, db:  # one transaction
         reader = csv.DictReader(handle)
-        missing = set(columns) - set(reader.fieldnames or [])
+        missing = set(columns) - set(reader.fieldnames or []) - OPTIONAL_COLUMNS
         if missing:
             raise DataError(f"{path.name}: missing columns {sorted(missing)}")
         for row in reader:
             where = f"{path.name} line {reader.line_num}"
             values = []
             for name, convert in columns.items():
-                if row[name] is None:
+                text = row[name] if name in reader.fieldnames else ""
+                if text is None:
                     raise DataError(f"{where}: {name} is missing")
                 try:
-                    values.append(convert(row[name]))
+                    values.append(convert(text))
                 except ValueError as error:
                     raise DataError(f"{where}, {name}: {error}") from error
             try:
@@ -255,8 +266,9 @@ def get_items(db: sqlite3.Connection) -> list[Item]:
     for sku, least, cost in db.execute("SELECT sku, min_quantity, unit_cost FROM price_breaks"):
         breaks.setdefault(sku, []).append((least, cost))
     rows = db.execute("SELECT sku, supplier, unit_cost, unit_price, order_cost, "
-                      "pack_size, min_order FROM items ORDER BY sku")
-    return [Item(*row, tuple(sorted(breaks.get(row[0], ())))) for row in rows]
+                      "pack_size, min_order, shelf_life FROM items ORDER BY sku")
+    return [Item(*row[:7], price_breaks=tuple(sorted(breaks.get(row[0], ()))),
+                 shelf_life=row[7]) for row in rows]
 
 
 # The recursive part lists every calendar day, so a day with no sales row

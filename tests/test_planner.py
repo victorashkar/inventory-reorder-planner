@@ -1,3 +1,4 @@
+import math
 import random
 import unittest
 from dataclasses import replace
@@ -37,6 +38,22 @@ class PlannerTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual((plain.quantity, discounted.quantity), (342, 600))
                 self.assertAlmostEqual(plain.reorder_point, discounted.reorder_point)
+
+    def test_shelf_life_limits_the_order(self):
+        # 10 a day, no uncertainty: 20 days of shelf life sell 200 units, below the EOQ 342.
+        steady = situation([10] * 400, lead_days=(9, 9, 9), item=replace(ITEM, shelf_life=20))
+        for name in ("forecast_error", "fill_rate", "cost_balance", "resampled"):
+            with self.subTest(name):
+                self.assertEqual(POLICIES[name](steady).rule.quantity, 200)
+
+    def test_safety_stock_is_sold_first_and_takes_part_of_the_shelf_life(self):
+        now = situation(noisy(), item=replace(ITEM, shelf_life=20))
+        for name in ("demand_spread", "forecast_error", "fill_rate", "cost_balance"):
+            plan = POLICIES[name](now)
+            with self.subTest(name):
+                self.assertGreater(plan.safety_stock, 0)
+                self.assertEqual(plan.rule.quantity,
+                                 math.ceil(plan.daily_demand * 20 - plan.safety_stock))
 
     def test_weekly_review_also_covers_the_week(self):
         now = situation([10] * 400, lead_days=(9, 9, 9))

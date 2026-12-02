@@ -1,6 +1,7 @@
 """Plain data records shared by every module."""
 
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,7 @@ class Item:
     pack_size: int = 1    # units per case; orders are whole cases
     min_order: int = 1    # supplier's minimum order quantity
     price_breaks: tuple = ()  # (least units, unit cost) of cheaper prices for big orders
+    shelf_life: Optional[int] = None  # days a unit can be sold after it arrives
 
     def __post_init__(self):
         if self.unit_cost <= 0:
@@ -25,6 +27,8 @@ class Item:
             raise ValueError(f"{self.sku}: order_cost cannot be negative")
         if self.pack_size < 1 or self.min_order < 1:
             raise ValueError(f"{self.sku}: pack_size and min_order must be at least 1")
+        if self.shelf_life is not None and self.shelf_life < 1:
+            raise ValueError(f"{self.sku}: shelf_life must be at least 1 day")
         last = self.unit_cost
         for least, cost in sorted(self.price_breaks):
             if least < 2 or not 0 < cost < last:

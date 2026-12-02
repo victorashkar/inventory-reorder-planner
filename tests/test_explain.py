@@ -38,6 +38,23 @@ class ExplainTests(unittest.TestCase):
         self.assertIn("342 at 5: 18,677; 600 at 4.9: 18,374", found["Quantity discount"].how)
         self.assertEqual(found["Quantity discount"].result, "600")
         self.assertNotIn("Quantity discount", steps(situation([10] * 400), "forecast_error")[1])
+        too_big = replace(cheaper, price_breaks=((5000, 4.9),))
+        _, found = steps(situation([10] * 400, lead_days=(9, 9, 9), item=too_big), "forecast_error")
+        self.assertIn("first break, 5000 units, is above the limit", found["Quantity discount"].how)
+
+    def test_shelf_life_step(self):
+        now = situation([10] * 400, lead_days=(9, 9, 9), item=replace(ITEM, shelf_life=20))
+        _, found = steps(now, "forecast_error")
+        self.assertEqual(found["Most that sells in time"].how, "10.00 a day x 20 days of shelf "
+                         "life - 0.0 safety stock, which is sold first")
+        self.assertEqual(found["Order size"].how, "limited to 200, rounded up to packs of 1, "
+                         "at least 1")
+        self.assertNotIn("Warning", found)
+
+    def test_packs_bigger_than_the_shelf_life_allows_are_a_warning(self):
+        spoiling = replace(ITEM, shelf_life=20, pack_size=144)
+        _, found = steps(situation([10] * 400, lead_days=(9, 9, 9), item=spoiling), "forecast_error")
+        self.assertEqual((found["Order size"].result, found["Warning"].result), ("288", "88 over"))
 
     def test_every_policy_ends_in_its_own_rule(self):
         now = situation(noisy())

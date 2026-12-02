@@ -43,10 +43,20 @@ class Plan:
         return self.daily_demand * self.period
 
 
-def _order_size(now: Situation, daily: float) -> int:
-    """EOQ, limited to MAX_ORDER_DAYS of demand, in whole packs; bigger if a
-    quantity discount saves more than the extra stock costs."""
-    return best_option(now.item, daily, now.holding_rate, daily * MAX_ORDER_DAYS).quantity
+def order_limit(now: Situation, daily: float, safety: float) -> float:
+    """Most units one order may have: MAX_ORDER_DAYS of demand, and for an item
+    that spoils, what sells within its shelf life. The safety stock is sold
+    first, so it takes up part of that time."""
+    limit = daily * MAX_ORDER_DAYS
+    if now.item.shelf_life:
+        limit = min(limit, daily * now.item.shelf_life - safety)
+    return max(1.0, limit)
+
+
+def _order_size(now: Situation, daily: float, safety: float = 0.0) -> int:
+    """EOQ, at most order_limit, in whole packs; bigger if a quantity discount
+    saves more than the extra stock costs."""
+    return best_option(now.item, daily, now.holding_rate, order_limit(now, daily, safety)).quantity
 
 
 def protection_days(now: Situation, review_days: int) -> int:
@@ -98,7 +108,7 @@ def demand_spread(now: Situation) -> Plan:
     spread = ss.add_lead_time_risk(demand_error, daily, now.lead.std)
     safety = ss.for_cycle_service(spread, now.service)
     return Plan("moving_average", daily, safety,
-                FixedQuantity(daily * days + safety, _order_size(now, daily)),
+                FixedQuantity(daily * days + safety, _order_size(now, daily, safety)),
                 days, demand_error, spread, now.service)
 
 
@@ -106,20 +116,28 @@ def forecast_error(now: Situation) -> Plan:
     """Safety stock from how wrong the chosen forecast has actually been."""
     basis = _forecast_basis(now, 1)
     safety = ss.for_cycle_service(basis.spread, now.service)
-    rule = FixedQuantity(basis.expected + safety, _order_size(now, basis.daily))
+    rule = FixedQuantity(basis.expected + safety, _order_size(now, basis.daily, safety))
     return basis.plan(safety, rule, now.service)
 
 
 def fill_rate(now: Situation) -> Plan:
-    """As forecast_error, but the target is the share of units served."""
+    """As forecast_error, but the target is the share of units served.
+
+    The safety stock depends on the order size; for an item that spoils the
+    size is then limited again, now that the safety stock is known.
+    """
     basis = _forecast_basis(now, 1)
-    size = _order_size(now, basis.daily)
-    safety = ss.for_fill_rate(basis.spread, size, now.service)
+    safety = ss.for_fill_rate(basis.spread, _order_size(now, basis.daily), now.service)
+    size = _order_size(now, basis.daily, safety)
     return basis.plan(safety, FixedQuantity(basis.expected + safety, size), now.service)
 
 
 def cost_balance(now: Situation) -> Plan:
-    """As forecast_error, but the costs set the service level, not a target."""
+    """As forecast_error, but the costs set the service level, not a target.
+
+    The order size enters the service level; as in fill_rate it is limited
+    again for an item that spoils once the safety stock is known.
+    """
     basis = _forecast_basis(now, 1)
     size = _order_size(now, basis.daily)
     if basis.daily > 0 and now.item.unit_margin > 0:
@@ -128,6 +146,7 @@ def cost_balance(now: Situation) -> Plan:
         safety = ss.for_cycle_service(basis.spread, service)
     else:
         service = safety = 0.0  # nothing is lost by running out
+    size = _order_size(now, basis.daily, safety)
     return basis.plan(safety, FixedQuantity(basis.expected + safety, size), service)
 
 
@@ -137,8 +156,9 @@ def resampled(now: Situation) -> Plan:
     daily = mean(now.demand[-28:])
     point = ss.empirical_reorder_point(recent, now.lead_days, 1, now.service)
     period = now.lead.mean + 1
-    return Plan("resampling", daily, max(0.0, point - daily * period),
-                FixedQuantity(point, _order_size(now, daily)), period, service=now.service)
+    safety = max(0.0, point - daily * period)
+    return Plan("resampling", daily, safety, FixedQuantity(point, _order_size(now, daily, safety)),
+                period, service=now.service)
 
 
 def weekly_review(now: Situation) -> Plan:
