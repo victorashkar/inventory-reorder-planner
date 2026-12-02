@@ -40,6 +40,7 @@ class Result:
     holding_cost: float
     order_cost: float
     lost_margin: float
+    discount: float = 0.0   # saved by paying less than the list price
 
     @property
     def fill_rate(self) -> float:
@@ -55,7 +56,7 @@ class Result:
 
     @property
     def total_cost(self) -> float:
-        return self.holding_cost + self.order_cost + self.lost_margin
+        return self.holding_cost + self.order_cost + self.lost_margin - self.discount
 
 
 def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_stock: float,
@@ -70,7 +71,7 @@ def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_st
     """
     on_hand, owed, on_order = float(start_stock), 0.0, 0.0
     arriving = {}  # day -> units due
-    demanded = short = on_hand_sum = 0.0
+    demanded = short = on_hand_sum = discount = 0.0
     stockout_days = cycles = clean_cycles = orders = 0
     cycle_is_clean = True
 
@@ -111,7 +112,9 @@ def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_st
                 due = day + max(1, draw_lead_time())
                 arriving[due] = arriving.get(due, 0) + quantity
                 on_order += quantity
-                orders += counted
+                if counted:
+                    orders += 1
+                    discount += quantity * (item.unit_cost - item.price_for(quantity))
 
         if trace is not None:
             trace.append(Day(wanted, missing, received, quantity, on_hand))
@@ -124,4 +127,5 @@ def simulate(item: Item, demand: list[float], rule_for, draw_lead_time, start_st
         holding_cost=on_hand_sum * item.unit_cost * holding_rate / 365,
         order_cost=orders * item.order_cost,
         lost_margin=0.0 if backorders else short * item.unit_margin,
+        discount=discount,
     )

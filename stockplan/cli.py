@@ -159,9 +159,9 @@ def cmd_simulate(args):
         rows.append([policy, total.fill_rate * 100, total.cycle_service * 100,
                      total.stockout_days / args.repeats, total.holding_cost / args.repeats,
                      total.order_cost / args.repeats, total.lost_margin / args.repeats,
-                     total.total_cost / args.repeats])
+                     total.discount / args.repeats, total.total_cost / args.repeats])
     print_table(["policy", "fill %", "cycle %", "stockout days", "holding", "ordering",
-                 "lost margin", "total cost"], rows)
+                 "lost margin", "discount", "total cost"], rows)
 
 
 def cmd_web(args):

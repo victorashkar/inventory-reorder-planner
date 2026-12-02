@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from .discounts import options
 from .planner import MAX_ORDER_DAYS, Plan, Situation
 from .policy import FixedQuantity, economic_order_quantity
 from .safety_stock import NORMAL
@@ -99,10 +100,16 @@ def _order_steps(now: Situation, plan: Plan, policy: str) -> list[Step]:
     eoq = economic_order_quantity(plan.daily_demand, item.order_cost, item.unit_cost,
                                   now.holding_rate)
     limit = plan.daily_demand * MAX_ORDER_DAYS
-    return steps + [
+    found = options(item, plan.daily_demand, now.holding_rate, limit)
+    steps += [
         Step("Economic order quantity",
              f"square root of (2 x {plan.daily_demand * 365:,.0f} a year x {item.order_cost:g} "
              f"per order / ({item.unit_cost:g} x {now.holding_rate:g}))", f"{eoq:.1f}"),
         Step("Order size", (f"limited to {MAX_ORDER_DAYS} days of demand ({limit:.0f}), "
-                            if eoq > limit else "") + rounding, f"{rule.quantity}"),
+                            if eoq > limit else "") + rounding, f"{found[0].quantity}"),
     ]
+    if item.price_breaks:
+        costs = "; ".join(f"{o.quantity} at {o.unit_cost:g}: {o.yearly_cost:,.0f}" for o in found)
+        steps.append(Step("Quantity discount", "yearly cost of buying, ordering and holding "
+                          f"for each price ({costs}); the lowest wins", f"{rule.quantity}"))
+    return steps

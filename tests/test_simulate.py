@@ -27,6 +27,13 @@ class HandWorkedTests(unittest.TestCase):
         self.assertAlmostEqual(result.total_cost, 76.12)
         self.assertAlmostEqual(result.fill_rate, 0.7)
 
+    def test_discount_is_taken_off_the_total(self):
+        # The same days with every unit 1.00 cheaper from 8 on: two orders of 8 save 16.
+        cheaper = Item("A", "S", 10, 16, 20, price_breaks=((8, 9.0),))
+        result = run([4] * 5, FixedQuantity(4, 8), start=10, holding_rate=0.365, item=cheaper)
+        self.assertEqual(result.discount, 16)
+        self.assertAlmostEqual(result.total_cost, 76.12 - 16)
+
     def test_protection_period_is_exactly_lead_plus_review(self):
         """S = (L + R) * daily demand is just enough; one unit less is not."""
         for lead in (1, 3, 8):

@@ -28,6 +28,17 @@ class ExplainTests(unittest.TestCase):
         # sqrt(2 x 3650 x 20 / (5 x 0.25)) = sqrt(116800)
         self.assertEqual(found["Economic order quantity"].result, "341.8")
 
+    def test_quantity_discount_shows_each_price(self):
+        cheaper = replace(ITEM, price_breaks=((600, 4.9),))
+        now = situation([10] * 400, lead_days=(9, 9, 9), item=cheaper)
+        _, found = steps(now, "forecast_error")
+        self.assertEqual(found["Order size"].result, "342")
+        # 3650 x 5 + 3650 / 342 x 20 + 171 x 1.25 = 18,250 + 213.45 + 213.75
+        # 3650 x 4.9 + 3650 / 600 x 20 + 300 x 1.225 = 17,885 + 121.67 + 367.50
+        self.assertIn("342 at 5: 18,677; 600 at 4.9: 18,374", found["Quantity discount"].how)
+        self.assertEqual(found["Quantity discount"].result, "600")
+        self.assertNotIn("Quantity discount", steps(situation([10] * 400), "forecast_error")[1])
+
     def test_every_policy_ends_in_its_own_rule(self):
         now = situation(noisy())
         for policy in POLICIES:
