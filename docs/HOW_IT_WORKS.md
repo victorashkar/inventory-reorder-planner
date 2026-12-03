@@ -13,6 +13,16 @@ that add up to what stock.csv says is on order. One wrong row stops the load and
 names the file, the line and the reason. A day without a row counts as zero
 sales, but only after the item's first row: before that it was not on sale yet.
 
+Where the sample data comes from (`synthetic.py`, `online_retail.py`): the synthetic sample is
+made up. The real sales sample starts from every invoice line of a UK online gift shop. A
+line is only demand if it is a product (not postage or a fee) with a price. An order that was
+typed in and then cancelled was never demand, so each cancellation removes the earlier sale of
+the same customer, product and quantity; a cancellation with no such sale is a return, which
+does not undo the wish to buy. What is left is added up per product and day. The shop's sales
+are real, but its suppliers, purchase prices and delivery times are not in the data, so they
+are assumed: one supplier, cost 60% of the price, about nine days to deliver. Details in
+[DATA.md](DATA.md).
+
 ## 2. From sales to demand (`cleaning.py`)
 
 An empty shelf sells nothing, but people still wanted the product. For a day marked out of
