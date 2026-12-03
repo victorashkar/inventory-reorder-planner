@@ -40,6 +40,7 @@ jobs:
           stockplan classes --db retail.db
           stockplan plan --db retail.db
           stockplan simulate --db retail.db --repeats 1
+          stockplan results --repeats 1
       - name: Start the web pages and ask for each one
         run: |
           cd "$(mktemp -d)"

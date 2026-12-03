@@ -97,8 +97,10 @@ sales; holding cost, lost sale cost and lead times depend on the assumptions.
 
 ### What the program finds on it
 
-`python -m stockplan simulate` on the extract (last 240 days, three delivery draws, the saved
-default targets of 98%, 95% and 90% for A, B and C items):
+`python -m stockplan results` measures the forecasts and policies on the extract; the README
+Results section reports and explains its output, with forecast errors. The replay part,
+also given by `python -m stockplan simulate` on the extract (last 240 days, three delivery
+draws, the saved default targets of 98%, 95% and 90% for A, B and C items):
 
 | Policy | Fill % | Cycle service % | Stockout days | Total cost |
 |---|---:|---:|---:|---:|

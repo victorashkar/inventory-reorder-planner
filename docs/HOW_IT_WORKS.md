@@ -132,6 +132,16 @@ delivery times, so the difference is the policy. `benchmark.py` does this for 12
 items and also asks two "what if" questions: a lost sale costs three times its margin, and
 deliveries take half as long again as the planner learned.
 
+`python -m stockplan results` does the same on the 20 real products, and also asks how far
+off the forecasts were. It stands at the start of each 10-day stretch of the hidden months,
+forecasts the units of those 10 days with only what was known by then, and compares with what
+sold. Two numbers sum it up. WAPE adds up the misses, ignoring their sign, and divides by the
+units sold: 46% means the forecasts were off by 46 units for every 100 sold. Bias adds the
+misses with their sign: -9% means the forecasts were 9 units too low per 100 sold, so the shelf
+was more likely to run empty than too full. On the real products almost every method was too
+low because sales nearly doubled towards Christmas, and a forecast that follows recent sales
+is always a little behind a rise.
+
 ## 10. What does service cost? (`tradeoff.py`, `compare.py`)
 
 For each service level from 80% to 99%: money in safety stock, the yearly cost of holding it,

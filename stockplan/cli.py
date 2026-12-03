@@ -18,8 +18,9 @@ from .plan_table import write_csv as write_plan_csv
 from .planner import POLICIES, protection_days
 from .portfolio import (cleaned_demand, find, proposals, situations, split_for_replay,
                         stock_health)
+from .results import report
 from .settings import load as load_settings
-from .online_retail import copy_sample
+from .online_retail import SAMPLE_FOLDER, copy_sample
 from .synthetic import write_dataset
 from .tradeoff import cheapest, exchange_curve
 
@@ -199,6 +200,10 @@ def cmd_simulate(args):
                  "lost sales", "discount", "total cost"], rows)
 
 
+def cmd_results(args):
+    report(Path(args.folder) if args.folder else SAMPLE_FOLDER, args.days, args.repeats)
+
+
 def cmd_web(args):
     try:
         from .web import create_app
@@ -247,6 +252,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--days", type=int, default=240, help="length of the replay")
     sub.add_argument("--repeats", type=int, default=3, help="random delivery draws")
     sub.add_argument("--service", type=float)
+    sub = add("results", cmd_results, "measured results on the real sales sample (README)",
+              db=False)
+    sub.add_argument("--folder", help="CSV files to use instead of the real sales extract")
+    sub.add_argument("--days", type=int, default=240, help="days hidden from the planner")
+    sub.add_argument("--repeats", type=int, default=3, help="random delivery draws")
     sub = add("web", cmd_web, "start the web pages on this computer")
     sub.add_argument("--port", type=int, default=8000)
     return parser
