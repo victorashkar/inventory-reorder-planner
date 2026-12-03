@@ -57,6 +57,7 @@ python -m stockplan explain SKU001    # each step of one item's calculation
 python -m stockplan forecasts SKU001  # every forecast method on one item
 python -m stockplan simulate          # compare policies on the last 240 days
 python -m stockplan tradeoff          # what each service level costs
+python -m stockplan results           # measured results on the real sales (README)
 python -m unittest                    # run the tests
 python benchmark.py                   # reproduce docs/RESULTS.md
 python scripts/fetch_online_retail.py # download the real data again (45 MB), see docs/DATA.md
@@ -92,20 +93,93 @@ Dates are written 2024-01-31. Files are UTF-8, including those saved by Excel as
 
 - [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md): every part in plain words.
 - [docs/WORKED_EXAMPLE.md](docs/WORKED_EXAMPLE.md): one item by hand, checked by a test.
-- [docs/RESULTS.md](docs/RESULTS.md): measured forecast errors, service and costs.
+- [docs/RESULTS.md](docs/RESULTS.md): the synthetic benchmark in full.
 - [docs/DATA.md](docs/DATA.md): both samples, the real source and its licence, what is assumed.
 - [docs/ROADMAP.md](docs/ROADMAP.md): what is still missing.
 
-From the results: at a 95% target over 120 synthetic item histories, re-planned from sales,
+## Results
+
+### On the real sales
+
+Measured with
+
+```
+python -m stockplan results     # about 30 seconds; prints the tables below
+```
+
+on the 20 real products. The last 240 days, 2011-04-14 to 2011-12-09, are hidden from the
+planner. It forecasts the units of each 10-day window in them (the assumed 9-day delivery plus
+one day to the next check), knowing only the days before the window: 24 windows per product,
+480 in all. Then every policy is replayed over the same days with three random delivery-time
+draws, the first 60 days not counted, at the default targets (98% cycle service for A items,
+95% for B, 90% for C). `tests/test_results.py` checks the error arithmetic on a case worked by
+hand and pins the forecast numbers below.
+
+| Forecast | WAPE | Bias |
+|---|---:|---:|
+| last_week (repeat the last 7 days) | 59.9% | -2.9% |
+| smoothing | 48.4% | -10.7% |
+| weekday_smoothing (lowest error) | 46.0% | -22.1% |
+| combined | 47.2% | -13.7% |
+| last_year | 58.5% | +7.8% |
+| chosen per product by backtest | 50.2% | -9.0% |
+
+WAPE is the sum of the absolute misses divided by the units sold; bias is the signed sum of the
+misses divided by the units sold, negative when forecasts were too low. All ten methods are in
+the command's output.
+
+| Policy | Fill rate | Cycle service | Product-days out of stock (of 3,600) | Holding cost | Lost sales | Total cost |
+|---|---:|---:|---:|---:|---:|---:|
+| days_of_cover | 86.3% | 55.3% | 283.0 | 3,959 | 28,415 | 35,715 |
+| forecast_error (default) | 92.5% | 74.9% | 124.7 | 5,397 | 14,017 | 22,264 |
+| cost_balance | 93.0% | 74.4% | 122.3 | 5,303 | 12,994 | 21,231 |
+| resampled | 99.2% | 93.5% | 29.0 | 8,488 | 2,595 | 14,083 |
+| weekly_review | 88.4% | 88.8% | 134.7 | 4,456 | 19,782 | 33,822 |
+
+Costs are in pounds for 180 days per delivery draw, on the assumed unit costs; `demand_spread`
+and `fill_rate` are in the command's output and fall between `days_of_cover` and
+`forecast_error`.
+
+What the numbers say:
+
+- **A 10-day forecast of these products misses by about half.** The best method was off by
+  46.0% of the units sold, against 59.9% for repeating last week: about a quarter less error,
+  but not small. 14 of the 20 products have lumpy demand and 6 erratic; none is smooth.
+- **Choosing a method per product did not help.** The backtest choice reached 50.2%, worse
+  than smoothing for every product (48.4%). The same happened on the synthetic data.
+- **Every forecast but one was too low, because of the Christmas season.** The last 60 hidden
+  days sold 86,668 units, 1.8 times the first 60 (48,790). Methods that follow recent sales
+  lag behind such a rise. `last_year` was too high (+7.8%) because the same days of 2010 sold
+  more: 264,006 units against 236,780 (-10.3%).
+- **No policy reached the targets.** The default `forecast_error` gave 74.9% cycle service and
+  ran out on 124.7 product-days; it builds safety stock as if forecast errors were bell-shaped,
+  and here they are not. `resampled`, which reads the level off past demand as it was, came
+  closest: 93.5%, with 57% more holding cost than `forecast_error` (8,488 against 5,397) but
+  lost sales of 2,595 instead of 14,017, so the lowest total cost.
+- **The days-of-cover rule of thumb was worst:** 55.3% cycle service and the highest cost.
+
+What this data cannot show:
+
+- **Real lost sales.** The shop did not record stockouts, so the replay takes recorded sales as
+  all of the demand. If the shop ran out in 2011, true demand was higher than these numbers.
+- **Real costs and real service for this shop.** Supplier, purchase prices, order cost and
+  delivery times are assumed (docs/DATA.md). The ranking of the policies is measured; the
+  pound amounts and the exact service levels hold only for a supplier like the assumed one.
+- **Whether it holds in other years or shops.** There is one replay window, spring to
+  Christmas 2011, in one shop, so a difference of a few points between two policies could be
+  chance. There is not enough history to repeat it on another year.
+- **Slow sellers.** The 20 products are the biggest sellers with two full years of history.
+- **Why demand fell 10.3% on the year.** Prices, product range and customers are not compared.
+
+### On synthetic data
+
+`python benchmark.py` measures the same things on 120 made-up item histories where the true
+demand on stockout days is known ([docs/RESULTS.md](docs/RESULTS.md)). At a 95% target,
 `forecast_error` reached 91.5% cycle service, `resampled` 95.4% and `days_of_cover` 85.6%.
 `cost_balance` had the lowest cost, but the simulator charges lost sales the way this policy
 assumes. Choosing a forecast per item, or averaging three, was not better than simple smoothing
 for all (17.5% and 17.3% against 17.3% error). When deliveries became 50% slower, every policy
 fell below 78% cycle service.
-
-On the real sales sample (20 products, last 240 days replayed, assumed supplier) the policies
-that assume a bell-shaped forecast error did worse: `forecast_error` reached 74.9% cycle
-service, `resampled` 93.5% and `days_of_cover` 55.3% (docs/DATA.md).
 
 ## How the code is arranged
 
