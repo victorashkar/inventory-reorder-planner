@@ -19,6 +19,7 @@ from .planner import POLICIES, protection_days
 from .portfolio import (cleaned_demand, find, proposals, situations, split_for_replay,
                         stock_health)
 from .settings import load as load_settings
+from .online_retail import copy_sample
 from .synthetic import write_dataset
 from .tradeoff import cheapest, exchange_curve
 
@@ -47,6 +48,12 @@ def open_database(args):
 def cmd_generate(args):
     write_dataset(args.folder, args.skus, args.days, args.seed)
     print(f"Wrote synthetic data for {args.skus} SKUs and {args.days} days to {args.folder}")
+
+
+def cmd_retail(args):
+    copy_sample(args.folder)
+    print(f"Wrote the real-sales extract (UCI Online Retail II, 20 products) to {args.folder}; "
+          "supplier, costs and deliveries in it are assumed, see docs/DATA.md")
 
 
 def cmd_load(args):
@@ -217,6 +224,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--skus", type=int, default=40)
     sub.add_argument("--days", type=int, default=731)
     sub.add_argument("--seed", type=int, default=7)
+    sub = add("retail", cmd_retail, "write the extract of real sales (docs/DATA.md)", db=False)
+    sub.add_argument("folder", nargs="?", default="data_retail")
     sub = add("load", cmd_load, "load items, sales and deliveries CSV files")
     sub.add_argument("folder", nargs="?", default="data")
     add("classes", cmd_classes, "ABC/XYZ class of each SKU")

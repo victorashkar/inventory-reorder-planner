@@ -44,6 +44,8 @@ def load(db: sqlite3.Connection) -> Settings:
 
 
 SYNTHETIC = "synthetic sample data"
+REAL_SALES = ("real sales of a UK online shop, 2009-2011 (UCI Online Retail II); "
+              "costs, supplier and delivery times are assumed")
 
 
 def save_source(db: sqlite3.Connection, source: str) -> None:
