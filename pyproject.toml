@@ -19,4 +19,5 @@ stockplan = "stockplan.cli:main"
 packages = ["stockplan", "stockplan.web"]
 
 [tool.setuptools.package-data]
+"stockplan" = ["sample_data/online_retail/*.csv"]
 "stockplan.web" = ["templates/*.html", "static/*.css"]
