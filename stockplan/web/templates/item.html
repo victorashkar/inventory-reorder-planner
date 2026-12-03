@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ now.item.sku }}{% endblock %}
 {% block main %}
-<h1>{{ now.item.sku }}</h1>
+<h1>{{ now.item.sku }}{% if name %}: {{ name|title }}{% endif %}</h1>
 <p>Supplier {{ now.item.supplier }}: {{ now.lead.mean|number }} days to deliver on average,
 standard deviation {{ now.lead.std|number }}, from {{ now.lead.samples }} deliveries.
 {{ pattern.name|capitalize }} demand{% if pattern.name != "no demand" %}, a sale every

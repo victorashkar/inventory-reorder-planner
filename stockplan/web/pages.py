@@ -15,6 +15,7 @@ from ..classify import demand_pattern
 from ..evaluate import WARMUP, replay, replay_all
 from ..explain import METHOD_WORDS, explain
 from ..forecast import METHODS, moving_average
+from ..online_retail import product_names
 from ..orders import STATUS, write_csv
 from ..plan_table import SORTS, plan_rows, select
 from ..plan_table import write_csv as write_plan_csv
@@ -26,7 +27,7 @@ from ..slow_stock import write_csv as write_stock_csv
 from ..tradeoff import cheapest, exchange_curve
 from . import jobs
 from .charts import Series, line_chart
-from .store import database, has_data, load_sample, load_uploads
+from .store import database, has_data, load_real_sample, load_sample, load_uploads
 
 blueprint = Blueprint("pages", __name__)
 
@@ -89,7 +90,14 @@ def item(sku):
     return render_template("item.html", now=now, plan=plan, settings=settings, period=period,
                            pattern=demand_pattern(now.demand), scores=ranked,
                            words=METHOD_WORDS, steps=explain(now, plan, settings.policy),
-                           chart=demand_chart(db, now, plan.method))
+                           chart=demand_chart(db, now, plan.method), name=product_name(db, sku))
+
+
+def product_name(db, sku) -> str:
+    """The description of a product of the real sales sample, else nothing."""
+    if st.load_source(db) != st.REAL_SALES:
+        return ""
+    return product_names().get(sku, "")
 
 
 def demand_chart(db, now, method):
@@ -326,4 +334,10 @@ def csv_file(text: str, name: str) -> Response:
 @blueprint.post("/sample")
 def sample():
     load_sample()
+    return redirect(url_for("pages.overview"))
+
+
+@blueprint.post("/sample/real")
+def real_sample():
+    load_real_sample()
     return redirect(url_for("pages.overview"))

@@ -81,6 +81,15 @@ class StartTests(EmptyApp):
         self.assertIn("SKU040", text)
         self.assertIn("Data: synthetic sample data", text)
 
+    def test_real_sales_sample_can_be_loaded(self):
+        self.assertIn("Load the real sales sample", self.page("/"))
+        self.assertEqual(self.client.post("/sample/real").status_code, 302)
+        text = self.page("/")
+        self.assertIn("85123A", text)
+        self.assertIn("Data: real sales of a UK online shop", text)
+        self.assertIn("costs, supplier and delivery times are assumed", text)
+        self.assertIn("85123A: White Hanging Heart T-Light Holder", self.page("/item/85123A"))
+
     def test_unknown_page(self):
         self.assertIn("That did not work", self.page("/nothing", 404))
 
@@ -96,7 +105,7 @@ class OverviewTests(LoadedApp):
         text = self.page("/")
         for number in range(1, 6):
             self.assertIn(f"SKU00{number}", text)
-        self.assertIn("The sample data is synthetic", text)
+        self.assertIn("The synthetic sample is made up", text)
 
     def test_supplier_without_deliveries_is_a_clear_message(self):
         self.change("DELETE FROM deliveries")

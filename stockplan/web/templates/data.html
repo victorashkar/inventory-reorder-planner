@@ -23,4 +23,7 @@ now; if any row is wrong, nothing is replaced. The files stay on this computer.<
 <form method="post" action="{{ url_for('pages.sample') }}">
   <button>Load the synthetic sample instead</button>
 </form>
+<form method="post" action="{{ url_for('pages.real_sample') }}">
+  <button>Load the real sales sample instead</button>
+</form>
 {% endblock %}

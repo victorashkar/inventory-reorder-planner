@@ -8,6 +8,7 @@ from flask import current_app, g
 from .. import database as dbm
 from .. import settings as st
 from ..portfolio import situations
+from ..online_retail import SAMPLE_FOLDER
 from ..synthetic import write_dataset
 
 
@@ -60,3 +61,8 @@ def load_sample() -> dict[str, int]:
     with tempfile.TemporaryDirectory() as folder:
         write_dataset(Path(folder))
         return replace_data(folder, st.SYNTHETIC)
+
+
+def load_real_sample() -> dict[str, int]:
+    """The packaged extract of real sales; supplier, costs and deliveries are assumed."""
+    return replace_data(SAMPLE_FOLDER, st.REAL_SALES)

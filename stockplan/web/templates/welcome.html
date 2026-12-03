@@ -6,5 +6,11 @@
 <form method="post" action="{{ url_for('pages.sample') }}">
   <button>Load the synthetic sample</button>
 </form>
+<p>Or real sales: 20 products of a UK online gift shop, December 2009 to December 2011, from
+the UCI Machine Learning Repository. Only the sales and selling prices are real; the supplier,
+unit costs and delivery times are assumed, and stockouts were not recorded.</p>
+<form method="post" action="{{ url_for('pages.real_sample') }}">
+  <button>Load the real sales sample</button>
+</form>
 <p>Or <a href="{{ url_for('pages.data') }}">load your own CSV files</a>.</p>
 {% endblock %}

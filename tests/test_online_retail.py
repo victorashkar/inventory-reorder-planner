@@ -1,7 +1,9 @@
 """The real-sales extract: reading the workbook, cleaning by hand-checked rules, and the
 packaged files. Runs offline; the download is never needed."""
 
+import contextlib
 import csv
+import io
 import tempfile
 import unittest
 import zipfile
@@ -11,6 +13,7 @@ from pathlib import Path
 
 from stockplan import database as dbm
 from stockplan import online_retail as ret
+from stockplan.cli import main
 from stockplan.portfolio import situations
 from stockplan.settings import Settings
 
@@ -204,3 +207,17 @@ class PackagedSampleTests(unittest.TestCase):
         self.assertEqual(len(found["85123A"].demand), 739)
         self.assertEqual(len(found["48138"].demand), 725)
 
+
+
+class RetailCommandTests(unittest.TestCase):
+    def test_retail_writes_files_that_load(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder, db = Path(temp) / "real", Path(temp) / "stock.db"
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(main(["retail", str(folder)]), 0)
+                self.assertEqual(main(["load", str(folder), "--db", str(db)]), 0)
+                self.assertEqual(main(["plan", "--db", str(db)]), 0)
+            self.assertIn("assumed", out.getvalue())
+            self.assertIn("sales: 9971 rows", out.getvalue())
+            self.assertIn("85123A", out.getvalue())
