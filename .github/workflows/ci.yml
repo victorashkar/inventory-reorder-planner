@@ -23,6 +23,7 @@ jobs:
         run: python -m unittest -v
       - name: Try the whole command line
         run: |
+          stockplan --version
           stockplan generate data --skus 10
           stockplan load data
           stockplan classes

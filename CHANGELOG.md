@@ -39,5 +39,6 @@ deliveries and stock, and tests the rules by replaying past months.
 - README with a Problem section, screenshots of the running app, an Architecture section and
   the limits; docs/HOW_IT_WORKS.md, a worked example checked by a test, and a roadmap.
 - `stockplan --version` prints the version.
+- A CI status badge at the top of the README.
 - GitHub Actions CI on every push and pull request: unit tests on Python 3.9 and 3.13, every
   command on both samples, a smoke test of each web page and a quick benchmark.

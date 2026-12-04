@@ -30,6 +30,19 @@ class ReleaseTests(unittest.TestCase):
         for heading in headings[1:]:
             self.assertRegex(heading, r"^\[\d+\.\d+\.\d+\] - \d{4}-\d{2}-\d{2}$")
 
+    def test_readme_starts_with_the_badge_of_the_ci_workflow(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+        badge = next(line for line in readme[1:] if line.strip())
+        workflow = "github.com/victorashkar/inventory-reorder-planner/actions/workflows/ci.yml"
+        self.assertTrue(badge.startswith("[![CI](https://" + workflow + "/badge.svg)]"))
+        self.assertTrue(badge.endswith("(https://" + workflow + ")"))
+
+    def test_ci_runs_on_push_and_pull_request(self):
+        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        triggers = re.search(r"^on:\n((?:  .*\n)+)", ci, re.MULTILINE).group(1)
+        self.assertRegex(triggers, r"(?m)^  push:")
+        self.assertRegex(triggers, r"(?m)^  pull_request:")
+
 
 if __name__ == "__main__":
     unittest.main()
