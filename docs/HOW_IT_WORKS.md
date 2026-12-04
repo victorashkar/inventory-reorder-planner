@@ -160,3 +160,10 @@ only if everything is right. `charts.py` draws lines as SVG. The replay of all i
 about half a minute, so `jobs.py` runs it in the background and its page reloads itself to show
 how far it is. `portfolio.py` joins data and settings, and `plan_table.py` builds the plan
 table, for both the pages and the command line.
+
+What the pages look like is in the README under Screenshots. `scripts/screenshots.py` takes
+those pictures: it starts the web pages on an empty database, presses "Load the real sales
+sample", and asks Chrome, running without a window, to save each page as a picture. Because a
+script takes them, they show what the program really prints, and anyone can take them again.
+A test checks that every page in the script still works on the real sales and that every
+picture it names is in the README.
