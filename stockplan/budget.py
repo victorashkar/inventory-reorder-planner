@@ -29,6 +29,10 @@ class Funded:
 
 def within_budget(proposals: list[Proposal], money: float) -> list[Funded]:
     """The orders that `money` pays for, in the order of `proposals`."""
+    # nan would pass "money < 0" and then fail every comparison below, so that
+    # every order was postponed without a word; inf is no budget at all.
+    if not math.isfinite(money):
+        raise ValueError(f"the budget must be a number, not {money}")
     if money < 0:
         raise ValueError("the budget cannot be negative")
     result = []

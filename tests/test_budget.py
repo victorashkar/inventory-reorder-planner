@@ -49,6 +49,13 @@ class BudgetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "negative"):
             within_budget([], -1)
 
+    def test_a_budget_that_is_not_a_number_is_refused(self):
+        # float("nan") passes "money < 0" and then fails every "value <= money",
+        # so every order was quietly postponed against a budget of nan.
+        for money in (float("nan"), float("inf")):
+            with self.assertRaisesRegex(ValueError, "budget must be a number"):
+                within_budget([proposal(40)], money)
+
 
 if __name__ == "__main__":
     unittest.main()

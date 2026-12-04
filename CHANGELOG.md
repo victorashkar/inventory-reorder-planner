@@ -9,6 +9,10 @@ All notable changes to this project are written here. Versions follow
 - README sections "What I learned" and "Next steps", drawn from the measured results, with a
   test that every result they quote appears in the README Results or docs/RESULTS.md.
 
+### Fixed
+- A budget of `nan` on the orders page or `stockplan orders --budget` postponed every order
+  without a word; a budget that is not a finite number is now refused with a message.
+
 ## [1.0.0] - 2026-12-03
 
 The first release. It plans when to reorder each item and how much, from CSV files of sales,
