@@ -5,6 +5,10 @@ All notable changes to this project are written here. Versions follow
 
 ## [Unreleased]
 
+### Added
+- README sections "What I learned" and "Next steps", drawn from the measured results, with a
+  test that every result they quote appears in the README Results or docs/RESULTS.md.
+
 ## [1.0.0] - 2026-12-03
 
 The first release. It plans when to reorder each item and how much, from CSV files of sales,
