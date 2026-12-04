@@ -196,5 +196,30 @@ class UnreadableFileTests(Base):
             loading.load_folder(self.db, self.folder)
 
 
+class ConvertRowTests(unittest.TestCase):
+    """One row at a time, without a database; values worked out by hand."""
+
+    def test_values_come_in_table_order_whatever_the_file_order(self):
+        row = {"in_stock": "0", "units": "4", "sku": " A ", "date": "2024-02-29"}
+        self.assertEqual(loading.convert_row("sales", row, "sales.csv line 2"),
+                         ["2024-02-29", "A", 4, 0])
+
+    def test_left_out_shelf_life_is_empty(self):
+        row = {"sku": "A", "supplier": "S", "unit_cost": "1.5", "unit_price": "2",
+               "order_cost": "5", "pack_size": "6", "min_order": "12"}
+        self.assertEqual(loading.convert_row("items", row, "items.csv line 2"),
+                         ["A", "S", 1.5, 2.0, 5.0, 6, 12, None])
+
+    def test_short_row_and_bad_value_name_the_place_and_column(self):
+        short = {"supplier": "S", "ordered": "2024-01-01", "received": None}
+        with self.assertRaisesRegex(loading.DataError,
+                                    r"^deliveries.csv line 7: received is missing$"):
+            loading.convert_row("deliveries", short, "deliveries.csv line 7")
+        bad = {"sku": "A", "on_hand": "3.0", "on_order": "0"}
+        with self.assertRaisesRegex(loading.DataError,
+                                    r"^stock.csv line 4, on_hand: '3.0' is not a whole number$"):
+            loading.convert_row("stock", bad, "stock.csv line 4")
+
+
 if __name__ == "__main__":
     unittest.main()

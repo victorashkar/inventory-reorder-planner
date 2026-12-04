@@ -118,6 +118,24 @@ def load_csv(db: sqlite3.Connection, table: str, path) -> int:
         raise DataError(f"{path.name}: not a CSV text file in UTF-8") from None
 
 
+def convert_row(table: str, row: dict, where: str) -> list:
+    """The values of one CSV row in the table's column order, each converted.
+
+    A column left out of the file (only shelf_life may be) counts as empty; a row
+    cut short has None in its last columns and is refused. `where` starts the message.
+    """
+    values = []
+    for name, convert in COLUMNS[table].items():
+        text = row.get(name, "")
+        if text is None:
+            raise DataError(f"{where}: {name} is missing")
+        try:
+            values.append(convert(text))
+        except ValueError as error:
+            raise DataError(f"{where}, {name}: {error}") from error
+    return values
+
+
 def _load_rows(db: sqlite3.Connection, table: str, path: Path) -> int:
     columns = COLUMNS[table]
     insert = (f"INSERT INTO {table} ({', '.join(columns)}) "
@@ -131,15 +149,7 @@ def _load_rows(db: sqlite3.Connection, table: str, path: Path) -> int:
             raise DataError(f"{path.name}: missing columns {sorted(missing)}")
         for row in reader:
             where = f"{path.name} line {reader.line_num}"
-            values = []
-            for name, convert in columns.items():
-                text = row[name] if name in reader.fieldnames else ""
-                if text is None:
-                    raise DataError(f"{where}: {name} is missing")
-                try:
-                    values.append(convert(text))
-                except ValueError as error:
-                    raise DataError(f"{where}, {name}: {error}") from error
+            values = convert_row(table, row, where)
             try:
                 db.execute(insert, values)
             except (sqlite3.IntegrityError, OverflowError) as error:
