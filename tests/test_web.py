@@ -334,6 +334,11 @@ class OrdersPageTests(LoadedApp):
     def test_wrong_budget(self):
         self.assertIn("budget: &#39;lots&#39; is not a number", self.page("/orders?budget=lots", 400))
         self.assertIn("cannot be negative", self.page("/orders?budget=-5", 400))
+        self.change("UPDATE stock SET on_hand = 0")
+        for text in ("nan", "inf", "-inf"):
+            self.assertIn("budget must be a number", self.page(f"/orders?budget={text}", 400))
+            self.assertIn("budget must be a number",
+                          self.page(f"/orders.csv?budget={text}", 400))
         self.assertNotIn("Within budget", self.page("/orders?budget="))
 
     def test_without_stock(self):
