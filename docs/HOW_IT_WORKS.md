@@ -4,7 +4,7 @@ A shop must decide, for every product, when to reorder and how much. Too late an
 customers leave without buying; too early and money sits on the shelf. This
 program turns past sales into both numbers and shows its arithmetic.
 
-## 1. Load the data (`database.py`)
+## 1. Load the data (`loading.py`, `database.py`)
 
 Three CSV files (items, sales, deliveries) and up to four optional ones (stock, open orders,
 price breaks, supplier delivery costs) go into a small database. Every row is checked: no
@@ -12,6 +12,8 @@ negative units, no price below cost, no sale of an unknown item, no impossible d
 that add up to what stock.csv says is on order. One wrong row stops the load and the message
 names the file, the line and the reason. A day without a row counts as zero
 sales, but only after the item's first row: before that it was not on sale yet.
+`loading.py` reads and checks the files; `database.py` holds the tables and answers the
+questions the planner asks, such as daily sales of one item or the delivery times of a supplier.
 
 Where the sample data comes from (`synthetic.py`, `online_retail.py`): the synthetic sample is
 made up. The real sales sample starts from every invoice line of a UK online gift shop. A

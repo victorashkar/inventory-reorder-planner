@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import __version__
 from . import database as dbm
+from . import loading
 from .accuracy import choose_method, compare_methods
 from .budget import within_budget
 from .classify import abc_classes, demand_pattern, xyz_class
@@ -61,7 +62,7 @@ def cmd_retail(args):
 def cmd_load(args):
     Path(args.db).unlink(missing_ok=True)
     db = dbm.connect(args.db)
-    for table, count in dbm.load_folder(db, args.folder).items():
+    for table, count in loading.load_folder(db, args.folder).items():
         print(f"{table}: {count} rows")
     db.close()
 
@@ -268,7 +269,7 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     try:
         args.function(args)
-    except (dbm.DataError, FileNotFoundError, ValueError) as error:
+    except (loading.DataError, FileNotFoundError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     return 0

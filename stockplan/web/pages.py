@@ -7,6 +7,7 @@ from typing import Optional
 from flask import Blueprint, Response, abort, redirect, render_template, request, url_for
 
 from .. import database as dbm
+from .. import loading
 from .. import settings as st
 from ..accuracy import compare_methods
 from ..budget import within_budget
@@ -306,7 +307,7 @@ def compare_settings():
 
 @blueprint.get("/data")
 def data():
-    return render_template("data.html", tables=dbm.COLUMNS, optional=dbm.OPTIONAL)
+    return render_template("data.html", tables=loading.COLUMNS, optional=loading.OPTIONAL)
 
 
 @blueprint.post("/data")
@@ -314,15 +315,15 @@ def upload():
     try:
         counts = load_uploads(request.files)
     except ValueError as error:
-        return render_template("data.html", tables=dbm.COLUMNS, optional=dbm.OPTIONAL, problem=str(error)), 400
-    return render_template("data.html", tables=dbm.COLUMNS, optional=dbm.OPTIONAL, counts=counts)
+        return render_template("data.html", tables=loading.COLUMNS, optional=loading.OPTIONAL, problem=str(error)), 400
+    return render_template("data.html", tables=loading.COLUMNS, optional=loading.OPTIONAL, counts=counts)
 
 
 @blueprint.get("/template/<table>.csv")
 def template(table):
-    if table not in dbm.COLUMNS:
+    if table not in loading.COLUMNS:
         abort(404)
-    header = ",".join(dbm.COLUMNS[table]) + "\n"
+    header = ",".join(loading.COLUMNS[table]) + "\n"
     return csv_file(header, f"{table}.csv")
 
 

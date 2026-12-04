@@ -257,7 +257,7 @@ How the planning code is arranged, from CSV files to the pages:
 ```mermaid
 flowchart LR
     R[online_retail.py<br>real sales extract] --> F
-    F[CSV files] --> D[(database.py)]
+    F[CSV files] --> LD[loading.py<br>checks each row] --> D[(database.py)]
     D --> C[cleaning.py<br>demand on stockout days]
     D --> K[classify.py]
     C --> P[portfolio.py<br>one situation per item]

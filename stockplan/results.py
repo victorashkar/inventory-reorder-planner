@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import database as dbm
+from . import loading
 from .accuracy import choose_method
 from .classify import demand_pattern
 from .evaluate import WARMUP, replay_all
@@ -82,7 +83,7 @@ def report(folder: Path = SAMPLE_FOLDER, days: int = 240, repeats: int = 3,
            settings: Settings = Settings(), out=print) -> None:
     """Print the results as Markdown tables."""
     db = dbm.connect()
-    dbm.load_folder(db, folder)
+    loading.load_folder(db, folder)
     cases, last = situations(db, settings), dbm.last_day(db)
     db.close()
     pairs = split_for_replay(cases, days)

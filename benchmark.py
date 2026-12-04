@@ -21,6 +21,7 @@ from pathlib import Path
 from statistics import mean, pstdev
 
 from stockplan import database as dbm
+from stockplan import loading
 from stockplan import safety_stock as ss
 from stockplan.accuracy import choose_method
 from stockplan.cleaning import fill_stockout_days
@@ -84,7 +85,7 @@ def load(seed, skus):
     with tempfile.TemporaryDirectory() as folder:
         write_dataset(folder, skus=skus, seed=seed)
         db = dbm.connect()
-        dbm.load_folder(db, folder)
+        loading.load_folder(db, folder)
         truth = {}
         with open(Path(folder) / "true_demand.csv", newline="") as handle:
             for row in csv.DictReader(handle):
