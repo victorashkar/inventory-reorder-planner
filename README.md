@@ -18,6 +18,26 @@ Two samples come with it, and neither is the data of a business that uses it:
   supplier, unit costs, order cost and delivery times are assumed, and stockouts were not
   recorded. Source, licence, cleaning and assumptions: [docs/DATA.md](docs/DATA.md).
 
+## Problem
+
+A shop has to decide, for every product, when to reorder and how much. Order too late and
+customers leave without buying; order too early or too much and cash sits on the shelf. Many
+small shops decide with a rule of thumb such as "keep a month of sales", which ignores how much
+demand swings and how late the supplier can be. Spreadsheet tools that do better usually hide
+the arithmetic, so the buyer cannot check why a number came out.
+
+This program answers three questions from the sales history a shop already has:
+
+- **When to reorder:** the stock level (reorder point) at which an order must go out so that the
+  shelf is unlikely to run empty before the delivery arrives.
+- **How much:** the order size that balances the cost of ordering against the cost of holding.
+- **Is the rule any good:** a replay of past months, so the rule is tested on days it did not
+  see before it is trusted.
+
+On the 20 real products below, the "days of cover" rule of thumb kept the shelf stocked through
+55.3% of order cycles; reading safety stock off past demand reached 93.5% at a lower total cost
+(see Results).
+
 ## Start it
 
 Needs Python 3.9 or newer.
@@ -40,6 +60,32 @@ sample". (If port 8000 is taken, add `--port 8001`.)
 | Service cost | what each percent of service costs in stock and saves in lost sales |
 | Data | load your own CSV files; a wrong row is named and nothing is replaced |
 | Settings | policy, service target per class, holding cost, cost of a lost sale; compare with the saved settings before saving |
+
+## Screenshots
+
+Taken with headless Chrome from the running app, after "Load the real sales sample"
+(`python scripts/screenshots.py`).
+
+The plan for all 20 real products: class, demand pattern, the forecast method each one won with,
+safety stock, reorder level and order size.
+
+![Reorder plan page](docs/screenshots/plan.png)
+
+One product, the White Hanging Heart T-Light Holder: sales with the forecast, every step from
+demand to order size, and the nine forecast methods compared on its own history.
+
+![Item page](docs/screenshots/item.png)
+
+The same product replayed over its last 240 days under each of the seven policies.
+
+![Replay page](docs/screenshots/replay.png)
+
+What each level of service would cost in safety stock and save in lost sales, over all items.
+
+![Service cost page](docs/screenshots/service_cost.png)
+
+The Orders page needs today's stock, which the real sample does not have; load the synthetic
+sample to see it.
 
 ## Command line
 
@@ -181,7 +227,29 @@ assumes. Choosing a forecast per item, or averaging three, was not better than s
 for all (17.5% and 17.3% against 17.3% error). When deliveries became 50% slower, every policy
 fell below 78% cycle service.
 
-## How the code is arranged
+## Architecture
+
+One Python package, `stockplan`. The planning code uses only the standard library and SQLite;
+Flask is needed only for the web pages. The web pages and the command line call the same
+functions, so a number on a page is the number the command prints.
+
+How a request moves through the running app:
+
+```mermaid
+flowchart LR
+    U[Browser] -->|HTTP, same computer| W[Flask app<br>web/app.py, web/pages.py]
+    CLI[Command line<br>cli.py] --> PL
+    W --> ST[web/store.py<br>load samples and uploads]
+    ST --> DB[(SQLite file<br>stock.db)]
+    W --> PL[Planning code<br>portfolio, planner, orders, evaluate]
+    PL --> DB
+    W --> J[web/jobs.py<br>background thread<br>for replaying all items]
+    J --> PL
+    W --> CH[web/charts.py<br>SVG charts drawn on the server]
+    CH --> U
+```
+
+How the planning code is arranged, from CSV files to the pages:
 
 ```mermaid
 flowchart LR
