@@ -104,6 +104,7 @@ python -m stockplan forecasts SKU001  # every forecast method on one item
 python -m stockplan simulate          # compare policies on the last 240 days
 python -m stockplan tradeoff          # what each service level costs
 python -m stockplan results           # measured results on the real sales (README)
+python -m stockplan --version        # the installed version
 python -m unittest                    # run the tests
 python benchmark.py                   # reproduce docs/RESULTS.md
 python scripts/fetch_online_retail.py # download the real data again (45 MB), see docs/DATA.md

@@ -13,3 +13,4 @@
 - README: a Problem section, screenshots of the Plan, item, Replay and Service cost pages on the
   real sales sample (taken with headless Chrome by `scripts/screenshots.py`), and an
   Architecture section with a diagram of the running app next to the one of the code.
+- `stockplan --version` prints the version.

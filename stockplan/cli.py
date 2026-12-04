@@ -5,6 +5,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from . import __version__
 from . import database as dbm
 from .accuracy import choose_method, compare_methods
 from .budget import within_budget
@@ -215,6 +216,7 @@ def cmd_web(args):
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="stockplan", description=__doc__)
+    parser.add_argument("--version", action="version", version=f"stockplan {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
     def add(name, function, help_text, db=True):
