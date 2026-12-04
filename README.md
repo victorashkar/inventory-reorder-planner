@@ -301,3 +301,47 @@ flowchart LR
   never partial.
 - The web pages are for one person on their own computer: no login, one data set at a time,
   Flask's development server.
+
+## What I learned
+
+- **The order of events in a day decides the safety stock.** If stock is sold, then received,
+  then reviewed, an order must cover the lead time plus the days to the next review, not the
+  lead time alone. Getting this wrong by one day looks fine on paper and runs out in the
+  replay. `tests/test_simulate.py` checks that exactly (L + R) days of demand is enough and
+  one unit less is not.
+- **Recorded sales are not demand.** A day that sold 3 units and then ran out says demand was
+  at least 3, not 3, and a product launched in June has no sales in January because it did
+  not exist. `cleaning.py` and `database.py` treat both, and the tests name each case.
+- **The bell curve was the wrong shape for these products.** On the real sales, safety stock
+  from forecast error and a normal distribution (`forecast_error`) reached 74.9% cycle
+  service against targets of 90% to 98%. Reading the level off past demand as it was
+  (`resampled`) reached 93.5% and had the lowest total cost, 14,083 against 22,264.
+- **Choosing a forecast per item by backtest did not pay.** It was worse than smoothing for all
+  on the real sales (50.2% against 48.4% error) and no better on the synthetic data (17.5%
+  against 17.3%). With a dozen backtest points, part of each choice is luck.
+- **A forecast method needs data shaped like its case.** TSB is made for items that die out,
+  yet on the generated fading items it had 97.4% error against 74.2% for damped trend,
+  because those items still sold now and then and each sale lifted its estimate again.
+- **The cost of a lost sale matters more than the policy.** On the synthetic data, telling
+  `cost_balance` that a lost sale costs three times the margin, instead of letting it assume
+  the margin, cut its total cost from 33,287 to 24,254 and raised its cycle service to 96.2%.
+- **The supplier's record is a planning input that can go stale.** With deliveries 50% slower
+  than the planner learned, every policy fell below 78% cycle service.
+
+## Next steps
+
+These come from the results above; the full list is in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+1. **Learn delivery times during the replay.** Update each supplier's lead time and spread as
+   orders arrive, then rerun section 6 of `benchmark.py` to see how much of the drop below 78%
+   comes back.
+2. **Make `resampled` the default for lumpy and erratic items,** if it also wins on more
+   products. All 20 real products are lumpy or erratic, and there it beat `forecast_error`.
+3. **Run `stockplan results` on more of Online Retail II,** not only the 20 biggest sellers,
+   and on a second hidden window, so that a gap of a few points can be told apart from chance.
+4. **Choose the forecast on recent backtest points only.** On dying items, choosing on the
+   whole history picked methods that were right while the item was healthy.
+5. **Put the purchasing rules into the replay:** the delivery cost of joint orders, the budget,
+   and stock that ages past its shelf life are only checked on the day today.
+6. **Find a data set with recorded stockouts and real deliveries,** so that lost sales and
+   lead times are measured instead of assumed.
