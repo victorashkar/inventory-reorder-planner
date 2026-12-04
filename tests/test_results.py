@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from stockplan import database as dbm
+from stockplan import loading
 from stockplan.cli import main
 from stockplan.online_retail import SAMPLE_FOLDER
 from stockplan.planner import protection_days
@@ -62,7 +63,7 @@ class RealSalesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         db = dbm.connect()
-        dbm.load_folder(db, SAMPLE_FOLDER)
+        loading.load_folder(db, SAMPLE_FOLDER)
         cls.cases = situations(db, Settings())
         db.close()
         cls.pairs = split_for_replay(cls.cases, 240)

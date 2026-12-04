@@ -2,6 +2,7 @@ import tempfile
 import unittest
 
 from stockplan import database as dbm
+from stockplan import loading
 from stockplan import settings as st
 from stockplan.portfolio import situations, split_for_replay
 from stockplan.synthetic import write_dataset
@@ -39,7 +40,7 @@ class SituationsTests(unittest.TestCase):
         db = dbm.connect()
         with tempfile.TemporaryDirectory() as folder:
             write_dataset(folder, skus=10, days=120)
-            dbm.load_folder(db, folder)
+            loading.load_folder(db, folder)
         cases = situations(db, st.Settings(service_a=0.99, service_b=0.9, service_c=0.8,
                                            holding_rate=0.4))
         db.close()

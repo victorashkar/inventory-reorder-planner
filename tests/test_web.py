@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from stockplan import database as dbm
+from stockplan import loading
 from stockplan import settings as st
 from stockplan.cli import main
 from stockplan.evaluate import replay, replay_all
@@ -49,7 +50,7 @@ class LoadedApp(EmptyApp):
         cls.ready = dbm.connect()
         with tempfile.TemporaryDirectory() as folder:
             write_dataset(folder, skus=5, days=400)
-            dbm.load_folder(cls.ready, folder)
+            loading.load_folder(cls.ready, folder)
         st.save_source(cls.ready, st.SYNTHETIC)
 
     @classmethod

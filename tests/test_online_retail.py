@@ -12,6 +12,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from stockplan import database as dbm
+from stockplan import loading
 from stockplan import online_retail as ret
 from stockplan.cli import main
 from stockplan.portfolio import situations
@@ -159,7 +160,7 @@ class ChooseAndWriteTests(unittest.TestCase):
                              ("9.0", "5.4"))
             self.assertEqual(items["AAAAA"]["supplier"], ret.ASSUMED_SUPPLIER)
             db = dbm.connect()
-            self.assertEqual(dbm.load_folder(db, folder)["sales"], 4)
+            self.assertEqual(loading.load_folder(db, folder)["sales"], 4)
             self.assertEqual(dbm.daily_sales(db, "BBBBB")[0][0], 1)
 
 
@@ -169,7 +170,7 @@ class PackagedSampleTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.db = dbm.connect()
-        cls.counts = dbm.load_folder(cls.db, ret.SAMPLE_FOLDER)
+        cls.counts = loading.load_folder(cls.db, ret.SAMPLE_FOLDER)
 
     @classmethod
     def tearDownClass(cls):

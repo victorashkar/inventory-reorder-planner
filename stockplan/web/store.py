@@ -6,6 +6,7 @@ from pathlib import Path
 from flask import current_app, g
 
 from .. import database as dbm
+from .. import loading
 from .. import settings as st
 from ..portfolio import situations
 from ..online_retail import SAMPLE_FOLDER
@@ -36,7 +37,7 @@ def replace_data(folder, source: str) -> dict[str, int]:
     """
     fresh = dbm.connect()
     try:
-        counts = dbm.load_folder(fresh, folder)
+        counts = loading.load_folder(fresh, folder)
         settings = st.load(database())
         situations(fresh, settings)  # e.g. a supplier without deliveries
         st.save(fresh, settings)
@@ -50,7 +51,7 @@ def replace_data(folder, source: str) -> dict[str, int]:
 def load_uploads(uploads) -> dict[str, int]:
     """Load the uploaded files; `uploads` has one file per table, some maybe empty."""
     with tempfile.TemporaryDirectory() as folder:
-        for table in dbm.COLUMNS:
+        for table in loading.COLUMNS:
             upload = uploads.get(table)
             if upload and upload.filename:
                 upload.save(Path(folder) / f"{table}.csv")
