@@ -1,5 +1,7 @@
 # inventory-reorder-planner
 
+[![CI](https://github.com/victorashkar/inventory-reorder-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/victorashkar/inventory-reorder-planner/actions/workflows/ci.yml)
+
 A Python program for inventory planning, with web pages and a command line. From CSV files of
 sales, deliveries and stock it
 
@@ -104,6 +106,7 @@ python -m stockplan forecasts SKU001  # every forecast method on one item
 python -m stockplan simulate          # compare policies on the last 240 days
 python -m stockplan tradeoff          # what each service level costs
 python -m stockplan results           # measured results on the real sales (README)
+python -m stockplan --version         # the installed version (1.0.0, see CHANGELOG.md)
 python -m unittest                    # run the tests
 python benchmark.py                   # reproduce docs/RESULTS.md
 python scripts/fetch_online_retail.py # download the real data again (45 MB), see docs/DATA.md

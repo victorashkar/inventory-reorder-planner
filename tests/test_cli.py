@@ -30,6 +30,14 @@ class CliTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
+    def test_version_prints_the_package_version(self):
+        from stockplan import __version__
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as exit_:
+            main(["--version"])
+        self.assertEqual(exit_.exception.code, 0)
+        self.assertEqual(out.getvalue().strip(), f"stockplan {__version__}")
+
     def test_load_twice_replaces_instead_of_failing(self):
         code, out, _ = call("load", self.folder, "--db", self.db)
         self.assertEqual(code, 0)
